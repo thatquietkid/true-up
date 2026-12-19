@@ -82,7 +82,8 @@ export function table(csv: string) {
   if (
     typeof csv !== "string" ||
     Buffer.byteLength(csv) > 2_000_000 ||
-    csv.includes("\0")
+    csv.includes("\0") ||
+    csv.includes("\uFFFD")
   )
     throw new InputError("Choose a UTF-8 CSV file up to 2 MB.");
   let data: string[][];
@@ -142,10 +143,10 @@ export function paise(raw: string, row: number, signed = false) {
 
 export function day(value: string) {
   const iso = /^(\d{4})-(\d\d)-(\d\d)$/.exec(value);
-  const local = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(value);
+  const local = /^(\d{1,2})([/-])(\d{1,2})\2(\d{4})$/.exec(value);
   if (!iso && !local)
     throw new InputError("Use dates like 2026-11-30 or 30/11/2026.");
-  const [y, m, d] = (iso ? iso.slice(1) : local!.slice(1).reverse()).map(
+  const [y, m, d] = (iso ? iso.slice(1) : [local![4], local![3], local![1]]).map(
     Number,
   );
   const date = new Date(Date.UTC(y, m - 1, d));

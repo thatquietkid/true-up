@@ -37,7 +37,7 @@ export function bank(file: Upload, period: Period): CheckResult[] {
     throw new InputError(
       "Include both debit and credit columns or a single signed amount column.",
     );
-  const amount = split ? -1 : column("amount");
+  const amount = column("amount", split);
   const entries = rows.map((row, i) => {
     const line = i + 2;
     const when = day(row[date].trim());
@@ -49,9 +49,22 @@ export function bank(file: Upload, period: Period): CheckResult[] {
       );
     if (split && !row[debit] && !row[credit])
       throw new InputError("Add the debit or credit for row " + line + ".");
-    const delta = split
-      ? paise(row[credit] || "0", line) - paise(row[debit] || "0", line)
-      : paise(row[amount], line, true);
+    let delta: number;
+    if (split) {
+      const incoming = paise(row[credit] || "0", line);
+      const outgoing = paise(row[debit] || "0", line);
+      if (incoming && outgoing)
+        throw new InputError(
+          "Row " + line + " has both a debit and a credit. Please separate the transactions.",
+        );
+      delta = incoming - outgoing;
+      if (amount >= 0 && row[amount] && paise(row[amount], line, true) !== delta)
+        throw new InputError(
+          "Check row " + line + ". The signed amount disagrees with the debit or credit.",
+        );
+    } else {
+      delta = paise(row[amount], line, true);
+    }
     return { when, delta, line, balance: paise(row[balance], line, true) };
   });
   if (entries[0].when > entries[entries.length - 1].when) entries.reverse();
