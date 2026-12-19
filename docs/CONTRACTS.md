@@ -34,3 +34,20 @@ reconcile(register, gstr2b): Exception[]
 - Invoice in the purchase register but not in GSTR-2B: tax credit at risk.
 - Invoice in GSTR-2B but not in the books.
 - Same invoice in both with different values.
+
+## How the two sides are connected
+
+`src/checks/index.ts` sits between the workflow and the engine in `backend/`. It turns uploaded files into CSV text and maps document names, so neither side has to change.
+
+| Checklist document | Engine check |
+|---|---|
+| `bank_statement` | `bank` |
+| `purchase_register` | `register` |
+| `gstr2b` | `gstr2b` |
+| `msme_list` | `udyam` |
+| `sales_register`, `other` | None. Accepted as received, because the register check needs a GSTIN on every row and consumer sales have none. |
+
+- `fail`: goes back to the client. `warn`: the file stays in Waiting until staff confirm the document with a note. `pass`: accepted.
+- `Exception.note` is the title staff see. Keep it the same each time for the same invoice: that is how an earlier decision is kept when files are matched again.
+- The client upload page must live at `/upload/[token]`, because reminders link there.
+- The engine accepts CSV files up to 2 MB. Documents it does not check can be up to 4 MB.
