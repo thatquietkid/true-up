@@ -76,7 +76,7 @@ describe("signing in", () => {
 });
 
 describe("staff actions", () => {
-  const PUBLIC = ["signIn", "signOut", "uploadFromClient", "clientPage", "giveConsent", "withdrawConsent"];
+  const PUBLIC = ["signIn", "signOut", "uploadFromClient", "clientPage", "giveConsent", "withdrawConsent", "checkSample"];
 
   it("all refuse someone who is not signed in", async () => {
     const actions = Object.entries(await load()).filter(([name]) => !PUBLIC.includes(name)) as [string, (...args: unknown[]) => Promise<unknown>][];

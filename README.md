@@ -45,6 +45,34 @@ Work test-first: write the test, see it fail, then write the code. `npm test` ru
 
 For a hosted database, apply `supabase/migrations`, then set the server key once: `insert into public.tu_secret (secret) values ('<long random value>');`
 
+## Screens and brand
+
+| Address | Who | What |
+|---|---|---|
+| `/` | Anyone | Landing page. Its sample statement is checked by the real engine, and a test compares the demo's messages with what True-up really writes. |
+| `/sign-in`, `/today`, `/files/[id]` | Staff | Sign in, the Today board, and one client's file with its review. |
+| `/upload/[token]` | Clients | Privacy notice, then the list of documents to send. Built for phones. |
+
+**The idea:** a true-up is the accountant's word for making two sets of records agree. The landing page shows it: bills from the client's books and from the GST portal move together and lock, and the ones with no match stay open. `src/brand/match.ts` decides where each record is. Visitors can pause it, and it stays still for anyone who asks their device for less motion.
+
+**Colours** are in `src/app/globals.css`. Use the names, not hex values.
+
+| Name | Colour | For |
+|---|---|---|
+| `pine` | Deep green `#10342D` | The brand: headers, the hero, main buttons. Use the `ground-pine` class for dark areas |
+| `mist` | Near white `#F5F8F7` | Working surface |
+| `ink`, `ink-soft` | `#13211E`, `#52635E` | Words |
+| `line` | `#DBE4E1` | Quiet lines and second buttons |
+| `mint` | `#86D6B5` | In and matched. Use `leaf` for text |
+| `amber` | `#E5AB3C` | Staff should look |
+| `alert` | `#BF3326` | Missing or wrong |
+
+The last three carry meaning, so never use them as decoration.
+
+**Type:** Anek Latin for headings. Mukta for everything else. Both are by Ek Type and have Devanagari partners for Hindi.
+
+**Glass:** buttons, tabs, dialogs and small cards come from [Liquid Glass UI](https://liquidglass.onemorethink.dev). Do not edit `src/components/liquid-glass`. When one glass button replaces another in the same place, give the group a `key`, or the glass keeps its old colour.
+
 ## Privacy consent
 
 A client must accept a privacy notice before their first upload. The wording is in `src/server/privacy.ts`, written to cover the DPDP Rules 2025. **Have a lawyer read it before using real client data.**

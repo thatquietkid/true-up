@@ -46,6 +46,19 @@ describe("health", () => {
   });
 });
 
+describe("the landing page's sample", () => {
+  it("is checked by the real engine: the short statement is caught and the whole one passes", async () => {
+    const { checkSample } = await load();
+    expect(must(await checkSample("short"))).toMatchObject({ complete: false, message: expect.stringContaining("23 to 30 Nov 2026") });
+    expect(must(await checkSample("whole"))).toMatchObject({ complete: true });
+  });
+
+  it("accepts nothing but the two built-in statements", async () => {
+    const { checkSample } = await load();
+    expect(await checkSample("../../etc/passwd" as "short")).toMatchObject({ ok: false, code: "invalid" });
+  });
+});
+
 describe("server actions", () => {
   const [riya, amit] = LOCAL_STAFF;
   const signInAs = async (a: Awaited<ReturnType<typeof load>>, who: typeof riya) => must(await a.signIn({ email: who.email, password: who.password }));
