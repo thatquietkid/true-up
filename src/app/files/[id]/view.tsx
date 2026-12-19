@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { confirmDocument, moveEngagement, requestDocument, retryReconcile, settleException, uploadFromFirm } from "@/app/actions";
-import { Armour, Scale } from "@/components/brand";
+import { Slot, Slots } from "@/components/brand";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { GlassSlideToConfirm } from "@/components/liquid-glass/glass-slide-to-confirm";
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { FilePick } from "@/components/file-pick";
-import { AskDialog, MAIN, useAct } from "@/components/staff";
+import { AskDialog, MAIN, ON_PINE, useAct } from "@/components/staff";
 import { rupees, shortDate, when } from "@/lib/format";
 import type { Staff } from "@/server/staff";
 import type { Engagement, EngagementStatus, Item, ReviewException } from "@/server/types";
@@ -48,32 +48,32 @@ export function FileView({ file, role, me, header }: { file: Engagement; role: S
 
   return (
     <main className="min-h-dvh">
-      <div className="bg-haldi pb-8">
+      <div className="ground-pine pb-8">
         {header}
         <div className="mx-auto flex max-w-[82rem] flex-wrap items-end justify-between gap-x-10 gap-y-6 px-5 pt-10 sm:px-10">
           <div>
             <h1 className="text-title">{file.client.name}</h1>
             <p className="mt-1 text-lg">{file.service}, {file.period_label}. Due {shortDate(file.due_date)}.</p>
             <div className="mt-4 flex flex-wrap items-center gap-4">
-              <Armour items={file.items.filter((i) => i.required || i.status !== "missing").map((i) => ({ label: i.label, state: i.status }))} className="h-11" />
+              <Slots items={file.items.filter((i) => i.required || i.status !== "missing").map((i) => ({ label: i.label, state: i.status }))}/>
               <p className="font-display text-xl font-bold">{STATUS[file.status]}</p>
             </div>
           </div>
 
           <div key={file.status} className="w-full max-w-[21rem] space-y-3">
             {file.status === "ready" && (
-              <GlassButton size="lg" material="tinted" className={`w-full ${MAIN}`} disabled={pending}
+              <GlassButton size="lg" material="tinted" className={`w-full ${ON_PINE}`} disabled={pending}
                 onClick={() => act(() => moveEngagement({ engagementId: file.id, action: "start" }), "Prep started")}>Start prep</GlassButton>
             )}
             {file.status === "in_prep" && <>
-              <GlassButton size="lg" material="tinted" className={`w-full ${MAIN}`} disabled={pending || openOnes.length > 0}
+              <GlassButton size="lg" material="tinted" className={`w-full ${ON_PINE}`} disabled={pending || openOnes.length > 0}
                 onClick={() => act(() => moveEngagement({ engagementId: file.id, action: "submit" }), "Sent for review")}>Send for review</GlassButton>
               {openOnes.length > 0 && <p>Settle {openOnes.length === 1 ? "the last open difference" : `the ${openOnes.length} open differences`} first.</p>}
             </>}
             {file.status === "in_review" && (role !== "senior" ? <p className="font-medium">Waiting for {file.reviewer ?? "a senior"} to review.</p>
               : sameName ? <p className="font-medium">You prepared this file, so another senior has to approve it.</p>
               : <>
-                <GlassSlideToConfirm shimmer={false} fillClassName="bg-neem text-white" pendingLabel="Approving" successLabel="Approved" errorLabel="Not approved. Slide to try again"
+                <GlassSlideToConfirm shimmer={false} fillClassName="bg-leaf text-white" pendingLabel="Approving" successLabel="Approved" errorLabel="Not approved. Slide to try again"
                   onConfirm={async () => {
                     const result = await moveEngagement({ engagementId: file.id, action: "approve" });
                     if (!result.ok) { toast.error(result.message); throw new Error(result.message); }
@@ -87,7 +87,7 @@ export function FileView({ file, role, me, header }: { file: Engagement; role: S
       </div>
 
       {file.consent?.action === "withdrawn" && (
-        <p role="alert" className="bg-kumkum px-5 py-4 text-lg font-semibold text-white sm:px-10">
+        <p role="alert" className="bg-alert px-5 py-4 text-lg font-semibold text-white sm:px-10">
           {file.consent.person} withdrew consent on {when(file.consent.at)}. Stop using their documents, and delete any the law does not require you to keep.
         </p>
       )}
@@ -96,22 +96,22 @@ export function FileView({ file, role, me, header }: { file: Engagement; role: S
         <div className="space-y-14">
           <section>
             <h2 className="text-heading">Documents</h2>
-            <ul className="mt-3 divide-y divide-patra border-y border-patra">
+            <ul className="mt-3 divide-y divide-line border-y border-line">
               {file.items.map((item) => (
                 <li key={item.id} className="flex flex-wrap items-start gap-x-4 gap-y-3 py-4">
-                  <Scale state={item.status} className="mt-0.5 h-9" />
+                  <Slot state={item.status} className="mt-0.5" />
                   <div className="min-w-0 flex-1 basis-64">
-                    <p className="text-lg font-semibold">{item.label}{!item.required && <span className="font-normal text-kajal-soft">, optional</span>}</p>
-                    <p className={item.status === "issue" ? "font-medium text-kumkum" : "text-kajal-soft"}>
+                    <p className="text-lg font-semibold">{item.label}{!item.required && <span className="font-normal text-ink-soft">, optional</span>}</p>
+                    <p className={item.status === "issue" ? "font-medium text-alert" : "text-ink-soft"}>
                       {item.status === "missing" && item.who === "firm" ? "Your firm adds this one" : ITEM[item.status]}
-                      {item.file_name && <span className="text-kajal-soft break-all">, {item.file_name}</span>}
+                      {item.file_name && <span className="text-ink-soft break-all">, {item.file_name}</span>}
                     </p>
                     {item.note && item.status !== "ok" && <p className="mt-1 whitespace-pre-line">{item.note}</p>}
                   </div>
                   <div key={item.status} className="flex flex-wrap gap-2">
                     {item.status === "review" && uploads && <GlassButton size="sm" material="tinted" className={MAIN} onClick={() => setAsk({ kind: "confirm", item })}>Confirm</GlassButton>}
                     {item.status !== "missing" && item.status !== "issue" && canRequest && (
-                      <GlassButton size="sm" material="tinted" className="bg-patra text-kajal" onClick={() => setAsk({ kind: "request", item })}>Ask again</GlassButton>
+                      <GlassButton size="sm" material="tinted" className="bg-line text-ink" onClick={() => setAsk({ kind: "request", item })}>Ask again</GlassButton>
                     )}
                     {uploads && (
                       <FilePick label={`${item.status === "missing" ? "Add" : "Replace"} ${item.label}`} disabled={pending}
@@ -122,7 +122,7 @@ export function FileView({ file, role, me, header }: { file: Engagement; role: S
               ))}
             </ul>
             {file.recon_state === "pending" && (
-              <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl bg-haldi-pale p-4">
+              <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl bg-amber-pale p-4">
                 <p className="flex-1">The purchase register has not been matched with GSTR-2B yet.</p>
                 <GlassButton size="sm" material="tinted" className={MAIN} disabled={pending} onClick={() => act(() => retryReconcile(file.id))}>Match now</GlassButton>
               </div>
@@ -132,13 +132,13 @@ export function FileView({ file, role, me, header }: { file: Engagement; role: S
           {file.exceptions.length > 0 && (
             <section>
               <h2 className="text-heading">Differences with GSTR-2B</h2>
-              {file.status === "ready" && <p className="mt-1 text-kajal-soft">Start prep to settle these.</p>}
-              <ul className="mt-3 divide-y divide-patra border-y border-patra">
+              {file.status === "ready" && <p className="mt-1 text-ink-soft">Start prep to settle these.</p>}
+              <ul className="mt-3 divide-y divide-line border-y border-line">
                 {[...openOnes, ...settled].map((x) => (
                   <li key={x.id} className="flex flex-wrap items-start gap-x-6 gap-y-3 py-4">
                     <div className="min-w-0 flex-1 basis-72">
-                      <p className={`break-words ${x.status === "open" ? "font-semibold" : "text-kajal-soft"}`}>{x.title}</p>
-                      {x.status !== "open" && <p className="mt-1 font-medium text-neem">{x.status === "resolved" ? "Fixed" : "Accepted"} by {x.resolved_by}: {x.resolution_note}</p>}
+                      <p className={`break-words ${x.status === "open" ? "font-semibold" : "text-ink-soft"}`}>{x.title}</p>
+                      {x.status !== "open" && <p className="mt-1 font-medium text-leaf">{x.status === "resolved" ? "Fixed" : "Accepted"} by {x.resolved_by}: {x.resolution_note}</p>}
                     </div>
                     <p className="w-28 font-display text-lg font-semibold sm:text-right">{x.amount === null ? "" : rupees(x.amount)}</p>
                     {/* The key gives each state its own buttons: the glass keeps its first colour. */}
@@ -146,8 +146,8 @@ export function FileView({ file, role, me, header }: { file: Engagement; role: S
                       <div key={x.status} className="flex gap-2">
                         {x.status === "open" ? <>
                           <GlassButton size="sm" material="tinted" className={MAIN} onClick={() => setAsk({ kind: "resolved", exception: x })}>Fixed</GlassButton>
-                          <GlassButton size="sm" material="tinted" className="bg-patra text-kajal" onClick={() => setAsk({ kind: "accepted", exception: x })}>Accept</GlassButton>
-                        </> : <GlassButton size="sm" material="tinted" className="bg-patra text-kajal" onClick={() => setAsk({ kind: "open", exception: x })}>Reopen</GlassButton>}
+                          <GlassButton size="sm" material="tinted" className="bg-line text-ink" onClick={() => setAsk({ kind: "accepted", exception: x })}>Accept</GlassButton>
+                        </> : <GlassButton size="sm" material="tinted" className="bg-line text-ink" onClick={() => setAsk({ kind: "open", exception: x })}>Reopen</GlassButton>}
                       </div>
                     )}
                   </li>
@@ -163,7 +163,7 @@ export function FileView({ file, role, me, header }: { file: Engagement; role: S
             {file.events.map((v) => (
               <li key={v.id}>
                 <p className="leading-snug break-words">{v.message}</p>
-                <p className="text-sm text-kajal-soft">{v.actor}, {when(v.created_at)}</p>
+                <p className="text-sm text-ink-soft">{v.actor}, {when(v.created_at)}</p>
               </li>
             ))}
           </ol>

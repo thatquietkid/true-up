@@ -1,72 +1,91 @@
 @import "tailwindcss";
 
 /*
- * True-up's palette comes from chopda pujan, when Indian businesses open new account books
- * and mark them with turmeric and vermilion.
+ * True-up's palette.
  *
- *   haldi   turmeric    the brand. Grounds and headers.
- *   kumkum  vermilion   something is missing or wrong. Never used as decoration.
- *   neem    leaf green  complete.
- *   kajal   lampblack   words, and the main button.
- *   chuna   limewash    the working surface.
- *   patra   dry leaf    quiet lines and fills on the working surface.
+ *   pine    the brand. Headers, the landing page's hero, and the main button.
+ *   mist    the working surface.
+ *   ink     words. ink-soft for the less important ones.
+ *   line    quiet lines and second buttons.
+ *
+ * Three colours carry meaning and are never decoration:
+ *   mint    in and matched (leaf is the same colour, dark enough for text)
+ *   amber   somebody in the firm should look
+ *   alert   missing or wrong
  */
 @theme static {
-  --color-haldi: #f2b705;
-  --color-haldi-deep: #d99a00;
-  --color-haldi-pale: #fbe7a6;
-  --color-kumkum: #b3202a;
-  --color-kumkum-pale: #f8dfdc;
-  --color-neem: #1f6b45;
-  --color-neem-pale: #d6eadb;
-  --color-kajal: #1c2018;
-  --color-kajal-soft: #555b4c;
-  --color-chuna: #f6f8f2;
-  --color-patra: #dfe4d5;
+  --color-pine: #10342d;
+  --color-pine-deep: #0a231e;
+  --color-mist: #f5f8f7;
+  --color-ink: #13211e;
+  --color-ink-soft: #52635e;
+  --color-line: #dbe4e1;
+  --color-mint: #86d6b5;
+  --color-leaf: #1b6e50;
+  --color-leaf-pale: #dff1e9;
+  --color-amber: #e5ab3c;
+  --color-amber-pale: #faefd6;
+  --color-alert: #bf3326;
+  --color-alert-soft: #ff9d8f;
 
   --font-display: var(--font-anek), "Anek Latin", sans-serif;
   --font-sans: var(--font-mukta), "Mukta", sans-serif;
-  --font-art: var(--font-art-mono), ui-monospace, monospace;
 
-  --text-hero: clamp(2.6rem, 1rem + 5vw, 5.6rem);
-  --text-hero--line-height: 0.92;
-  --text-title: clamp(1.9rem, 1.3rem + 2.2vw, 3.25rem);
-  --text-title--line-height: 1.02;
-  --text-heading: 1.5rem;
-  --text-heading--line-height: 1.15;
+  --text-hero: clamp(2.6rem, 1rem + 4.8vw, 5.4rem);
+  --text-hero--line-height: 0.95;
+  --text-title: clamp(1.9rem, 1.3rem + 2vw, 3rem);
+  --text-title--line-height: 1.05;
+  --text-heading: 1.45rem;
+  --text-heading--line-height: 1.2;
 }
 
 @layer base {
-  html { background: var(--color-chuna); color: var(--color-kajal); font-family: var(--font-sans); font-variant-numeric: tabular-nums; scroll-behavior: smooth; }
+  html { background: var(--color-mist); color: var(--color-ink); font-family: var(--font-sans); font-variant-numeric: tabular-nums; scroll-behavior: smooth; }
   body { min-height: 100dvh; font-size: 1.0625rem; line-height: 1.5; }
-  h1, h2, h3 { font-family: var(--font-display); font-stretch: 112%; font-weight: 680; letter-spacing: -0.022em; text-wrap: balance; }
+  h1, h2, h3 { font-family: var(--font-display); font-stretch: 105%; font-weight: 620; letter-spacing: -0.022em; text-wrap: balance; }
   p { text-wrap: pretty; }
-  :focus-visible { outline: 3px solid var(--color-kajal); outline-offset: 3px; }
-  ::selection { background: var(--color-kajal); color: var(--color-haldi); }
+  :focus-visible { outline: 3px solid var(--focus, var(--color-leaf)); outline-offset: 3px; }
+  ::selection { background: var(--color-mint); color: var(--color-ink); }
+}
+
+/* The dark ground. Sets its own words and focus colour, so nothing on it has to. */
+@utility ground-pine {
+  background: linear-gradient(160deg, var(--color-pine), var(--color-pine-deep));
+  color: white;
+  --focus: var(--color-mint);
 }
 
 @utility field {
   width: 100%;
   min-height: 3rem;
   border-radius: 0.75rem;
-  border: 1.5px solid color-mix(in srgb, var(--color-kajal) 55%, transparent);
+  border: 1.5px solid #8a9b96;
   background: white;
   padding: 0.5rem 0.875rem;
-  color: var(--color-kajal);
+  color: var(--color-ink);
 }
 
-/* The pangolin. One character is 0.6em wide, so 180 of them are 108em. */
-.art { font-family: var(--font-art); font-weight: 700; line-height: 1; font-variant-ligatures: none; white-space: pre; user-select: none; pointer-events: none; }
-.art pre { margin: 0; font: inherit; }
+/* The matching system. A record's two halves meet on the centre line. */
+.match-row { position: absolute; inset-inline: 0; top: 0; display: grid; grid-template-columns: 1fr 1fr; will-change: transform; }
+.match-half {
+  display: flex; align-items: center; gap: 0.75rem; height: 2.75rem; margin-inline: 1px; white-space: nowrap;
+  background: rgb(255 255 255 / 0.06); color: rgb(255 255 255 / 0.62); transition: background-color 400ms, color 400ms;
+}
+.match-lost { display: none; }
+/* Records arrive out of the dark and leave into it, below the column names. */
+.match-fade { mask-image: linear-gradient(to bottom, transparent 6.6rem, #000 9.5rem, #000 72%, transparent); }
+@media (min-width: 64rem) {
+  .match-fade { mask-image: linear-gradient(to bottom, transparent 7.2rem, #000 11rem, #000 70%, transparent), linear-gradient(to right, transparent, #000 13rem); mask-composite: intersect; }
+}
+.match-row[data-state="joined"] .match-half { background: rgb(134 214 181 / 0.2); color: white; }
+.match-row[data-state="joined"] .match-half + .match-half { box-shadow: -2px 0 0 var(--color-mint); }
+.match-row[data-state="open"] .match-half + .match-half { background: transparent; outline: 1.5px dashed var(--color-alert-soft); outline-offset: -1.5px; color: var(--color-alert-soft); }
+.match-row[data-state="open"] .match-found { display: none; }
+.match-row[data-state="open"] .match-lost { display: inline; }
 
-/* One entrance for the whole page: the animal walks in from its tail, then the words rise. */
 @media (prefers-reduced-motion: no-preference) {
-  .art-enter { animation: art-enter 1100ms cubic-bezier(0.22, 1, 0.36, 1) both; }
   .line-enter { animation: line-enter 760ms cubic-bezier(0.22, 1, 0.36, 1) both; }
   .soft-enter { animation: soft-enter 620ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-  .gap-call { animation: gap-call 1.5s ease-in-out 1.2s 2 both; }
 }
-@keyframes art-enter { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
 @keyframes line-enter { from { transform: translateY(105%); } to { transform: none; } }
 @keyframes soft-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes gap-call { 50% { opacity: 0.15; } }

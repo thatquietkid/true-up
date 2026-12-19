@@ -12,7 +12,7 @@ export default async function UploadPage({ params }: { params: Promise<{ token: 
   const page = await clientPage(token);
   if (!page.ok) {
     return (
-      <main className="flex min-h-dvh flex-col gap-16 bg-haldi px-5 py-6 sm:px-10">
+      <main className="flex min-h-dvh flex-col gap-16 ground-pine px-5 py-6 sm:px-10">
         <Logo />
         <div>
           <h1 className="text-title">{page.code === "not_found" ? "This link does not work" : "Something went wrong"}</h1>

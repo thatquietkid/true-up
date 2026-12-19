@@ -2,14 +2,14 @@
 
 import { useState, useTransition } from "react";
 import { clientPage, giveConsent, uploadFromClient, withdrawConsent, type Result } from "@/app/actions";
-import { Armour, Logo, Scale } from "@/components/brand";
+import { Logo, Slot, Slots } from "@/components/brand";
 import { FilePick } from "@/components/file-pick";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { shortDate, when } from "@/lib/format";
 import type { ClientView } from "@/server/types";
 
-const MAIN = "bg-kajal text-chuna";
+const MAIN = "bg-pine text-white";
 const SAY = { missing: "Not sent yet", issue: "Please fix and send again", review: "Received. Your accountant is checking one thing.", ok: "Done" } as const;
 
 export function UploadView({ token, first }: { token: string; first: ClientView }) {
@@ -34,39 +34,39 @@ export function UploadView({ token, first }: { token: string; first: ClientView 
 
   return (
     <main className="min-h-dvh pb-16">
-      <div className="bg-haldi px-5 pt-5 pb-8 sm:px-10">
+      <div className="ground-pine px-5 pt-5 pb-8 sm:px-10">
         <div className="mx-auto max-w-[40rem]">
           <Logo />
           <h1 className="mt-10 text-title">
             {!page.consent.given ? `Documents for ${page.client_name}` : left ? `${left} ${left === 1 ? "document" : "documents"} left to send` : "All your documents are in"}
           </h1>
           <p className="mt-2 text-lg">{page.service}, {page.period_label}. Needed before {shortDate(page.due_date)}.</p>
-          {page.consent.given && <Armour items={needed.map((i) => ({ label: i.label, state: i.status }))} className="mt-5 h-12" />}
+          {page.consent.given && <Slots items={needed.map((i) => ({ label: i.label, state: i.status }))} className="mt-5" />}
         </div>
       </div>
 
       <div className="mx-auto max-w-[40rem] px-5 pt-8 sm:px-10">
         {!page.consent.given ? <Notice page={page} pending={pending} onAgree={(person) => run(() => giveConsent(token, { person, noticeVersion: page.notice.version }))} /> : <>
-          {!page.uploads_open && <p className="mb-6 rounded-xl bg-haldi-pale p-4">Your accountant has started work, so this list is closed. Message them if you need to change something.</p>}
-          <ul className="divide-y divide-patra border-y border-patra">
+          {!page.uploads_open && <p className="mb-6 rounded-xl bg-amber-pale p-4">Your accountant has started work, so this list is closed. Message them if you need to change something.</p>}
+          <ul className="divide-y divide-line border-y border-line">
             {page.items.map((item) => (
               <li key={item.key} className="py-5">
                 <div className="flex items-start gap-4">
-                  <Scale state={item.status} className="h-11" />
+                  <Slot state={item.status} className="mt-1" />
                   <div className="min-w-0 flex-1">
                     <h2 className="text-heading">{item.label}</h2>
-                    {!item.required && item.status === "missing" && <p className="text-kajal-soft">Only if you have it</p>}
-                    <p aria-live="polite" className={`font-medium ${item.status === "issue" ? "text-kumkum" : item.status === "ok" ? "text-neem" : "text-kajal-soft"}`}>
+                    {!item.required && item.status === "missing" && <p className="text-ink-soft">Only if you have it</p>}
+                    <p aria-live="polite" className={`font-medium ${item.status === "issue" ? "text-alert" : item.status === "ok" ? "text-leaf" : "text-ink-soft"}`}>
                       {sending === item.key ? "Sending and checking" : SAY[item.status]}
                     </p>
                     {item.note && item.status !== "ok" && <p className="mt-1 text-lg leading-snug whitespace-pre-line">{item.note}</p>}
-                    {item.status === "missing" && item.hint && <p className="mt-1 text-kajal-soft">{item.hint}</p>}
-                    {item.file_name && <p className="mt-1 text-sm break-all text-kajal-soft">You sent {item.file_name}</p>}
+                    {item.status === "missing" && item.hint && <p className="mt-1 text-ink-soft">{item.hint}</p>}
+                    {item.file_name && <p className="mt-1 text-sm break-all text-ink-soft">You sent {item.file_name}</p>}
                   </div>
                 </div>
                 {page.uploads_open && (
                   <div key={item.status} className="mt-4">
-                    <FilePick size="lg" label={`Choose file for ${item.label}`} disabled={pending} className={`w-full ${item.status === "missing" || item.status === "issue" ? MAIN : "bg-patra text-kajal"}`}
+                    <FilePick size="lg" label={`Choose file for ${item.label}`} disabled={pending} className={`w-full ${item.status === "missing" || item.status === "issue" ? MAIN : "bg-line text-ink"}`}
                       onPick={(form) => { setSending(item.key); run(() => uploadFromClient(token, item.key, form)); }}>
                       {sending === item.key ? "Sending" : item.status === "missing" ? "Choose file" : "Send a different file"}
                     </FilePick>
@@ -76,10 +76,10 @@ export function UploadView({ token, first }: { token: string; first: ClientView 
             ))}
           </ul>
 
-          <section className="mt-12 text-kajal-soft">
+          <section className="mt-12 text-ink-soft">
             <p>{page.consent.person} agreed to the privacy notice on {when(page.consent.at!)}.</p>
-            <details className="mt-2"><summary className="cursor-pointer font-semibold text-kajal">Read the notice</summary><div className="mt-3"><NoticeText page={page} /></div></details>
-            <GlassButton className="mt-5 bg-patra text-kajal" material="tinted" disabled={pending}
+            <details className="mt-2"><summary className="cursor-pointer font-semibold text-ink">Read the notice</summary><div className="mt-3"><NoticeText page={page} /></div></details>
+            <GlassButton className="mt-5 bg-line text-ink" material="tinted" disabled={pending}
               onClick={() => run(() => withdrawConsent(token), () => toast("Consent withdrawn. Your accountant has been told."))}>Withdraw consent</GlassButton>
           </section>
         </>}
@@ -91,10 +91,10 @@ export function UploadView({ token, first }: { token: string; first: ClientView 
 function NoticeText({ page: { notice } }: { page: ClientView }) {
   return (
     <div className="space-y-4">
-      <div><p className="font-semibold text-kajal">What we collect</p><ul className="mt-1 list-disc space-y-1 pl-5">{notice.data.map((d) => <li key={d}>{d}</li>)}</ul></div>
-      <div><p className="font-semibold text-kajal">Why</p><p>{notice.purpose}</p></div>
-      <div><p className="font-semibold text-kajal">Changing your mind</p><p>{notice.withdraw}</p></div>
-      <div><p className="font-semibold text-kajal">Your rights</p><p>{notice.rights}</p><p className="mt-1">{notice.complain}</p></div>
+      <div><p className="font-semibold text-ink">What we collect</p><ul className="mt-1 list-disc space-y-1 pl-5">{notice.data.map((d) => <li key={d}>{d}</li>)}</ul></div>
+      <div><p className="font-semibold text-ink">Why</p><p>{notice.purpose}</p></div>
+      <div><p className="font-semibold text-ink">Changing your mind</p><p>{notice.withdraw}</p></div>
+      <div><p className="font-semibold text-ink">Your rights</p><p>{notice.rights}</p><p className="mt-1">{notice.complain}</p></div>
     </div>
   );
 }

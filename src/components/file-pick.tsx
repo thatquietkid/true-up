@@ -7,7 +7,7 @@ import { toast } from "@/components/liquid-glass/glass-toast";
 const MAX_MB = 4;
 
 /** A button that picks one file and hands it over as the form the upload actions expect. */
-export function FilePick({ label, size = "sm", className = "bg-haldi text-kajal", disabled, onPick, children }: {
+export function FilePick({ label, size = "sm", className = "bg-line text-ink", disabled, onPick, children }: {
   label: string; size?: "sm" | "lg"; className?: string; disabled?: boolean; onPick: (form: FormData) => void; children: React.ReactNode;
 }) {
   const input = useRef<HTMLInputElement>(null);

@@ -1,19 +1,16 @@
 import type { Metadata } from "next";
-import { drawPangolin } from "@/brand/pangolin";
-import { Art, Logo } from "@/components/brand";
+import { Logo } from "@/components/brand";
+import { MatchField } from "@/components/landing/match-field";
 import { SignInForm } from "./form";
 
 export const metadata: Metadata = { title: "Staff sign in" };
-const { body } = drawPangolin({ cols: 180, rows: 44 });
 
 export default function SignInPage() {
   return (
-    <main className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-haldi px-5 pt-5 pb-12 sm:px-10">
-      <Art body={body} className="absolute top-[18vh] left-[-30vw] -z-10 text-[2.4vw] lg:left-[18vw] lg:text-[1.15vw]" />
+    <main className="ground-pine relative isolate flex min-h-dvh flex-col overflow-hidden px-5 pt-5 pb-12 sm:px-10">
+      <MatchField moving={false} className="match-fade absolute inset-y-0 right-0 left-[34%] -z-10 opacity-60 max-lg:hidden" />
       <Logo className="self-start" />
-      <div className="my-auto w-full max-w-[25rem] pt-10">
-        <SignInForm />
-      </div>
+      <div className="my-auto w-full max-w-[25rem] pt-10"><SignInForm /></div>
     </main>
   );
 }

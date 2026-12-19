@@ -8,10 +8,10 @@ import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { GlassDialog, GlassDialogContent, GlassDialogDescription, GlassDialogTitle } from "@/components/liquid-glass/glass-dialog";
 import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
 import { toast } from "@/components/liquid-glass/glass-toast";
-import { Armour, type ScaleState } from "@/components/brand";
-import { MAIN, useAct } from "@/components/staff";
+import { Slots } from "@/components/brand";
+import { MAIN, ON_PINE, useAct } from "@/components/staff";
 import { due, rupees } from "@/lib/format";
-import type { Board, BoardRow, EngagementStatus } from "@/server/types";
+import type { Board, BoardRow, EngagementStatus, ItemStatus } from "@/server/types";
 
 /** In the order a working day needs them: what can be started comes first. */
 const GROUPS: { status: EngagementStatus; tab: string; title: string; empty: string }[] = [
@@ -23,8 +23,8 @@ const GROUPS: { status: EngagementStatus; tab: string; title: string; empty: str
 ];
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-function scales(row: BoardRow): { label: string; state: ScaleState }[] {
-  const open = row.outstanding.map((o) => ({ label: o.label, state: o.status as ScaleState }));
+function slots(row: BoardRow): { label: string; state: ItemStatus }[] {
+  const open = row.outstanding.map((o) => ({ label: o.label, state: o.status }));
   const done = Array.from({ length: row.items_ok }, (_, i) => ({ label: `Document ${i + 1}`, state: "ok" as const }));
   return [...done, ...open];
 }
@@ -43,8 +43,8 @@ function note(row: BoardRow): string {
   return row.status === "in_review" ? `With ${row.reviewer}` : row.status === "approved" ? "Finished" : "Nothing to settle";
 }
 
-export function TodayBoard({ board, clients, me, header, art }: {
-  board: Board; clients: { id: string; name: string }[]; me: string; header: React.ReactNode; art: React.ReactNode;
+export function TodayBoard({ board, clients, me, header }: {
+  board: Board; clients: { id: string; name: string }[]; me: string; header: React.ReactNode;
 }) {
   const [tab, setTab] = useState<EngagementStatus | "all">("all");
   const [opening, setOpening] = useState(false);
@@ -55,8 +55,7 @@ export function TodayBoard({ board, clients, me, header, art }: {
 
   return (
     <>
-      <div className="relative isolate overflow-hidden bg-haldi pb-6">
-        {art}
+      <div className="ground-pine pb-6">
         {header}
         <div className="mx-auto max-w-[82rem] px-5 pt-12 sm:px-10">
           <h1 className="max-w-[20ch] text-title">
@@ -65,10 +64,10 @@ export function TodayBoard({ board, clients, me, header, art }: {
           </h1>
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
             <div className="-mx-5 max-w-[100vw] overflow-x-auto px-5 py-2 sm:mx-0 sm:px-0">
-              <GlassTabs aria-label="Show files" size="md" className="[&_[role=radio]]:!text-kajal" value={tab} onValueChange={(v) => setTab(v as typeof tab)}
+              <GlassTabs aria-label="Show files" size="md" className="bg-white/10 [&_[role=radio]]:!text-white [&_[role=radio][aria-checked=true]]:!text-ink" value={tab} onValueChange={(v) => setTab(v as typeof tab)}
                 options={[{ value: "all", label: "All" }, ...GROUPS.map((g) => ({ value: g.status, label: `${g.tab} ${board[g.status].length}` }))]} />
             </div>
-            <GlassButton material="tinted" className={MAIN} onClick={() => setOpening(true)}>Open a file</GlassButton>
+            <GlassButton material="tinted" className={ON_PINE} onClick={() => setOpening(true)}>Open a file</GlassButton>
           </div>
         </div>
       </div>
@@ -78,18 +77,18 @@ export function TodayBoard({ board, clients, me, header, art }: {
         {shown.map((g) => (
           <section key={g.status}>
             <h2 className="text-heading">{g.title}</h2>
-            {board[g.status].length === 0 ? <p className="mt-2 text-kajal-soft">{g.empty}</p> : (
-              <ul className="mt-3 divide-y divide-patra border-y border-patra">
+            {board[g.status].length === 0 ? <p className="mt-2 text-ink-soft">{g.empty}</p> : (
+              <ul className="mt-3 divide-y divide-line border-y border-line">
                 {board[g.status].map((row) => (
                   <li key={row.id} className="grid items-center gap-x-6 gap-y-2 py-4 md:grid-cols-[minmax(0,15rem)_auto_minmax(0,1fr)_auto]">
                     <div>
                       <Link href={`/files/${row.id}`} className="font-display text-xl font-semibold underline-offset-4 hover:underline">{row.client_name}</Link>
-                      <p className="text-kajal-soft">{row.service}, {row.period_label}</p>
+                      <p className="text-ink-soft">{row.service}, {row.period_label}</p>
                     </div>
-                    <Armour items={scales(row)} className="h-9" />
+                    <Slots items={slots(row)} />
                     <div>
-                      <p className={row.consent === "withdrawn" ? "font-semibold text-kumkum" : "font-medium"}>{note(row)}</p>
-                      {row.status !== "approved" && <p className={row.days_left < 0 ? "font-semibold text-kumkum" : "text-kajal-soft"}>{due(row.days_left)}</p>}
+                      <p className={row.consent === "withdrawn" ? "font-semibold text-alert" : "font-medium"}>{note(row)}</p>
+                      {row.status !== "approved" && <p className={row.days_left < 0 ? "font-semibold text-alert" : "text-ink-soft"}>{due(row.days_left)}</p>}
                     </div>
                     <div className="flex gap-2 md:justify-self-end">
                       {row.status === "ready" && (
@@ -97,7 +96,7 @@ export function TodayBoard({ board, clients, me, header, art }: {
                           onClick={() => act(() => moveEngagement({ engagementId: row.id, action: "start" }), `Started ${row.client_name}`)}>Start prep</GlassButton>
                       )}
                       {row.status === "waiting" && row.outstanding.some((o) => o.who === "client" && o.status !== "review") && (
-                        <GlassButton material="tinted" className="bg-haldi text-kajal" disabled={pending}
+                        <GlassButton material="tinted" className="bg-line text-ink" disabled={pending}
                           onClick={() => act(() => draftNudge(row.id), undefined, (text) => setNudge({ row, text }))}>Write reminder</GlassButton>
                       )}
                     </div>
@@ -113,7 +112,7 @@ export function TodayBoard({ board, clients, me, header, art }: {
         <GlassDialogContent>
           <GlassDialogTitle>Reminder for {nudge?.row.client_name}</GlassDialogTitle>
           <GlassDialogDescription>It lists only what is missing. You send it yourself.</GlassDialogDescription>
-          <p className="max-h-[40vh] overflow-y-auto rounded-2xl bg-neem-pale p-4 break-words whitespace-pre-line text-kajal">{nudge?.text}</p>
+          <p className="max-h-[40vh] overflow-y-auto rounded-2xl bg-leaf-pale p-4 break-words whitespace-pre-line text-ink">{nudge?.text}</p>
           <div className="flex flex-wrap justify-end gap-2 pb-2">
             <GlassButton onClick={() => setNudge(null)}>Close</GlassButton>
             {nudge?.row.whatsapp && (

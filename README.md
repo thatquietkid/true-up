@@ -53,20 +53,23 @@ For a hosted database, apply `supabase/migrations`, then set the server key once
 | `/sign-in`, `/today`, `/files/[id]` | Staff | Sign in, the Today board, and one client's file with its review. |
 | `/upload/[token]` | Clients | Privacy notice, then the list of documents to send. Built for phones. |
 
-**The idea:** a pangolin's armour only works with every scale in place, and so does a client file. Each document is a scale: dark when it is in, yellow when staff need to look, red when it needs fixing, a red dashed outline when it is missing. `src/brand/pangolin.ts` draws the animal as text.
+**The idea:** a true-up is the accountant's word for making two sets of records agree. The landing page shows it: bills from the client's books and from the GST portal move together and lock, and the ones with no match stay open. `src/brand/match.ts` decides where each record is. Visitors can pause it, and it stays still for anyone who asks their device for less motion.
 
-**Colours** are in `src/app/globals.css` and come from chopda pujan, when Indian businesses mark new account books with turmeric and vermilion. Use the names, not hex values.
+**Colours** are in `src/app/globals.css`. Use the names, not hex values.
 
 | Name | Colour | For |
 |---|---|---|
-| `haldi` | Turmeric `#F2B705` | The brand: headers and grounds |
-| `kumkum` | Vermilion `#B3202A` | Missing or wrong. Never decoration |
-| `neem` | Leaf green `#1F6B45` | Complete |
-| `kajal` | Lampblack `#1C2018` | Words and main buttons |
-| `chuna` | Limewash `#F6F8F2` | Working surface |
-| `patra` | Dry leaf `#DFE4D5` | Quiet lines and second buttons |
+| `pine` | Deep green `#10342D` | The brand: headers, the hero, main buttons. Use the `ground-pine` class for dark areas |
+| `mist` | Near white `#F5F8F7` | Working surface |
+| `ink`, `ink-soft` | `#13211E`, `#52635E` | Words |
+| `line` | `#DBE4E1` | Quiet lines and second buttons |
+| `mint` | `#86D6B5` | In and matched. Use `leaf` for text |
+| `amber` | `#E5AB3C` | Staff should look |
+| `alert` | `#BF3326` | Missing or wrong |
 
-**Type:** Anek Latin, wide and bold, for headings. Mukta for everything else. Both are by Ek Type and have Devanagari partners for Hindi.
+The last three carry meaning, so never use them as decoration.
+
+**Type:** Anek Latin for headings. Mukta for everything else. Both are by Ek Type and have Devanagari partners for Hindi.
 
 **Glass:** buttons, tabs, dialogs and small cards come from [Liquid Glass UI](https://liquidglass.onemorethink.dev). Do not edit `src/components/liquid-glass`. When one glass button replaces another in the same place, give the group a `key`, or the glass keeps its old colour.
 

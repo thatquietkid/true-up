@@ -10,7 +10,9 @@ import { GlassDialog, GlassDialogContent, GlassDialogDescription, GlassDialogTit
 import { toast } from "@/components/liquid-glass/glass-toast";
 import type { Staff } from "@/server/staff";
 
-export const MAIN = "bg-kajal text-chuna";
+export const MAIN = "bg-pine text-white";
+/** The main button when it stands on the dark ground. */
+export const ON_PINE = "bg-white text-pine";
 
 /** Runs a server action, says what happened, and reloads the page's data. */
 export function useAct() {
@@ -40,7 +42,7 @@ export function StaffHeader({ staff }: { staff: Staff }) {
       <nav className="flex items-center gap-4">
         <Link href="/today" className="font-semibold underline-offset-4 hover:underline">Today</Link>
         <span className="max-sm:hidden">{staff.name}</span>
-        <GlassButton size="sm" tint={0.25} disabled={pending} onClick={() => act(signOut, undefined, () => router.push("/sign-in"))}>Sign out</GlassButton>
+        <GlassButton size="sm" tint={0.12} className="!text-white" disabled={pending} onClick={() => act(signOut, undefined, () => router.push("/sign-in"))}>Sign out</GlassButton>
       </nav>
     </header>
   );
