@@ -4,25 +4,25 @@
  * True-up's palette comes from chopda pujan, when Indian businesses open new account books
  * and mark them with turmeric and vermilion.
  *
- *   haldi   turmeric    the brand. Grounds and headers.
+ *   haldi   turmeric    the ground everything stands on. A hole in the hide shows it.
  *   kumkum  vermilion   something is missing or wrong. Never used as decoration.
  *   neem    leaf green  complete.
- *   kajal   lampblack   words, and the main button.
- *   chuna   limewash    the working surface.
- *   patra   dry leaf    quiet lines and fills on the working surface.
+ *   kajal   lampblack   words, the main button, and every document that is in.
+ *   chuna   limewash    words on lampblack.
+ *
+ * The -ink shades are the same colours, dark enough to read as text on turmeric.
  */
 @theme static {
   --color-haldi: #f2b705;
   --color-haldi-deep: #d99a00;
   --color-haldi-pale: #fbe7a6;
   --color-kumkum: #b3202a;
-  --color-kumkum-pale: #f8dfdc;
+  --color-kumkum-ink: #860e17;
   --color-neem: #1f6b45;
-  --color-neem-pale: #d6eadb;
+  --color-neem-ink: #0d4529;
   --color-kajal: #1c2018;
-  --color-kajal-soft: #555b4c;
+  --color-kajal-soft: #3d4235;
   --color-chuna: #f6f8f2;
-  --color-patra: #dfe4d5;
 
   --font-display: var(--font-anek), "Anek Latin", sans-serif;
   --font-sans: var(--font-mukta), "Mukta", sans-serif;
@@ -37,7 +37,7 @@
 }
 
 @layer base {
-  html { background: var(--color-chuna); color: var(--color-kajal); font-family: var(--font-sans); font-variant-numeric: tabular-nums; scroll-behavior: smooth; }
+  html { background: var(--color-haldi); color: var(--color-kajal); font-family: var(--font-sans); font-variant-numeric: tabular-nums; scroll-behavior: smooth; }
   body { min-height: 100dvh; font-size: 1.0625rem; line-height: 1.5; }
   h1, h2, h3 { font-family: var(--font-display); font-stretch: 112%; font-weight: 680; letter-spacing: -0.022em; text-wrap: balance; }
   p { text-wrap: pretty; }

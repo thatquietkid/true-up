@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { confirmDocument, moveEngagement, requestDocument, retryReconcile, settleException, uploadFromFirm } from "@/app/actions";
-import { Armour, Scale } from "@/components/brand";
+import { Hide, Scale } from "@/components/brand";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { GlassSlideToConfirm } from "@/components/liquid-glass/glass-slide-to-confirm";
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { FilePick } from "@/components/file-pick";
 import { AskDialog, MAIN, useAct } from "@/components/staff";
+import { shortName } from "@/server/templates";
 import { rupees, shortDate, when } from "@/lib/format";
 import type { Staff } from "@/server/staff";
 import type { Engagement, EngagementStatus, Item, ReviewException } from "@/server/types";
@@ -54,10 +55,8 @@ export function FileView({ file, role, me, header }: { file: Engagement; role: S
           <div>
             <h1 className="text-title">{file.client.name}</h1>
             <p className="mt-1 text-lg">{file.service}, {file.period_label}. Due {shortDate(file.due_date)}.</p>
-            <div className="mt-4 flex flex-wrap items-center gap-4">
-              <Armour items={file.items.filter((i) => i.required || i.status !== "missing").map((i) => ({ label: i.label, state: i.status }))} className="h-11" />
-              <p className="font-display text-xl font-bold">{STATUS[file.status]}</p>
-            </div>
+            <p className="mt-1 font-display text-xl font-bold">{STATUS[file.status]}</p>
+            <Hide documents={file.items.filter((i) => i.required || i.status !== "missing").map((i) => ({ label: i.label, short: shortName(i), status: i.status }))} className="mt-5 w-[min(30rem,88vw)]" />
           </div>
 
           <div key={file.status} className="w-full max-w-[21rem] space-y-3">
@@ -96,13 +95,13 @@ export function FileView({ file, role, me, header }: { file: Engagement; role: S
         <div className="space-y-14">
           <section>
             <h2 className="text-heading">Documents</h2>
-            <ul className="mt-3 divide-y divide-patra border-y border-patra">
+            <ul className="mt-3 divide-y divide-kajal/25 border-y border-kajal/25">
               {file.items.map((item) => (
                 <li key={item.id} className="flex flex-wrap items-start gap-x-4 gap-y-3 py-4">
                   <Scale state={item.status} className="mt-0.5 h-9" />
                   <div className="min-w-0 flex-1 basis-64">
                     <p className="text-lg font-semibold">{item.label}{!item.required && <span className="font-normal text-kajal-soft">, optional</span>}</p>
-                    <p className={item.status === "issue" ? "font-medium text-kumkum" : "text-kajal-soft"}>
+                    <p className={item.status === "issue" ? "font-semibold text-kumkum-ink" : "text-kajal-soft"}>
                       {item.status === "missing" && item.who === "firm" ? "Your firm adds this one" : ITEM[item.status]}
                       {item.file_name && <span className="text-kajal-soft break-all">, {item.file_name}</span>}
                     </p>
@@ -111,7 +110,7 @@ export function FileView({ file, role, me, header }: { file: Engagement; role: S
                   <div key={item.status} className="flex flex-wrap gap-2">
                     {item.status === "review" && uploads && <GlassButton size="sm" material="tinted" className={MAIN} onClick={() => setAsk({ kind: "confirm", item })}>Confirm</GlassButton>}
                     {item.status !== "missing" && item.status !== "issue" && canRequest && (
-                      <GlassButton size="sm" material="tinted" className="bg-patra text-kajal" onClick={() => setAsk({ kind: "request", item })}>Ask again</GlassButton>
+                      <GlassButton size="sm" material="tinted" className="bg-haldi-pale text-kajal" onClick={() => setAsk({ kind: "request", item })}>Ask again</GlassButton>
                     )}
                     {uploads && (
                       <FilePick label={`${item.status === "missing" ? "Add" : "Replace"} ${item.label}`} disabled={pending}
@@ -133,12 +132,12 @@ export function FileView({ file, role, me, header }: { file: Engagement; role: S
             <section>
               <h2 className="text-heading">Differences with GSTR-2B</h2>
               {file.status === "ready" && <p className="mt-1 text-kajal-soft">Start prep to settle these.</p>}
-              <ul className="mt-3 divide-y divide-patra border-y border-patra">
+              <ul className="mt-3 divide-y divide-kajal/25 border-y border-kajal/25">
                 {[...openOnes, ...settled].map((x) => (
                   <li key={x.id} className="flex flex-wrap items-start gap-x-6 gap-y-3 py-4">
                     <div className="min-w-0 flex-1 basis-72">
                       <p className={`break-words ${x.status === "open" ? "font-semibold" : "text-kajal-soft"}`}>{x.title}</p>
-                      {x.status !== "open" && <p className="mt-1 font-medium text-neem">{x.status === "resolved" ? "Fixed" : "Accepted"} by {x.resolved_by}: {x.resolution_note}</p>}
+                      {x.status !== "open" && <p className="mt-1 font-semibold text-neem-ink">{x.status === "resolved" ? "Fixed" : "Accepted"} by {x.resolved_by}: {x.resolution_note}</p>}
                     </div>
                     <p className="w-28 font-display text-lg font-semibold sm:text-right">{x.amount === null ? "" : rupees(x.amount)}</p>
                     {/* The key gives each state its own buttons: the glass keeps its first colour. */}
@@ -146,8 +145,8 @@ export function FileView({ file, role, me, header }: { file: Engagement; role: S
                       <div key={x.status} className="flex gap-2">
                         {x.status === "open" ? <>
                           <GlassButton size="sm" material="tinted" className={MAIN} onClick={() => setAsk({ kind: "resolved", exception: x })}>Fixed</GlassButton>
-                          <GlassButton size="sm" material="tinted" className="bg-patra text-kajal" onClick={() => setAsk({ kind: "accepted", exception: x })}>Accept</GlassButton>
-                        </> : <GlassButton size="sm" material="tinted" className="bg-patra text-kajal" onClick={() => setAsk({ kind: "open", exception: x })}>Reopen</GlassButton>}
+                          <GlassButton size="sm" material="tinted" className="bg-haldi-pale text-kajal" onClick={() => setAsk({ kind: "accepted", exception: x })}>Accept</GlassButton>
+                        </> : <GlassButton size="sm" material="tinted" className="bg-haldi-pale text-kajal" onClick={() => setAsk({ kind: "open", exception: x })}>Reopen</GlassButton>}
                       </div>
                     )}
                   </li>
@@ -157,13 +156,13 @@ export function FileView({ file, role, me, header }: { file: Engagement; role: S
           )}
         </div>
 
-        <aside>
-          <h2 className="text-heading">What happened</h2>
+        <aside className="self-start rounded-3xl bg-kajal p-6 text-chuna">
+          <h2 className="text-heading text-haldi">What happened</h2>
           <ol className="mt-4 space-y-4">
             {file.events.map((v) => (
               <li key={v.id}>
                 <p className="leading-snug break-words">{v.message}</p>
-                <p className="text-sm text-kajal-soft">{v.actor}, {when(v.created_at)}</p>
+                <p className="text-sm text-haldi-pale">{v.actor}, {when(v.created_at)}</p>
               </li>
             ))}
           </ol>

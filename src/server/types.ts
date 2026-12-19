@@ -50,6 +50,8 @@ export type BoardRow = {
   recon_state: Engagement["recon_state"]; consent: Consent["action"] | "none"; items_total: number; items_ok: number;
   outstanding: Pick<Item, "key" | "label" | "who" | "status" | "note">[];
   open_exceptions: number; open_amount: number;
+  /** Every document that counts, in checklist order. */
+  documents: { label: string; short: string; status: ItemStatus }[];
 };
 
 export type Board = Record<EngagementStatus, BoardRow[]>;

@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { clientPage, giveConsent, uploadFromClient, withdrawConsent, type Result } from "@/app/actions";
-import { Armour, Logo, Scale } from "@/components/brand";
+import { Hide, Logo } from "@/components/brand";
+import { shortName } from "@/server/templates";
 import { FilePick } from "@/components/file-pick";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { toast } from "@/components/liquid-glass/glass-toast";
@@ -41,22 +42,21 @@ export function UploadView({ token, first }: { token: string; first: ClientView 
             {!page.consent.given ? `Documents for ${page.client_name}` : left ? `${left} ${left === 1 ? "document" : "documents"} left to send` : "All your documents are in"}
           </h1>
           <p className="mt-2 text-lg">{page.service}, {page.period_label}. Needed before {shortDate(page.due_date)}.</p>
-          {page.consent.given && <Armour items={needed.map((i) => ({ label: i.label, state: i.status }))} className="mt-5 h-12" />}
+          {page.consent.given && <Hide documents={needed.map((i) => ({ label: i.label, short: shortName(i), status: i.status }))} className="mt-6 max-w-[26rem]" />}
         </div>
       </div>
 
       <div className="mx-auto max-w-[40rem] px-5 pt-8 sm:px-10">
         {!page.consent.given ? <Notice page={page} pending={pending} onAgree={(person) => run(() => giveConsent(token, { person, noticeVersion: page.notice.version }))} /> : <>
           {!page.uploads_open && <p className="mb-6 rounded-xl bg-haldi-pale p-4">Your accountant has started work, so this list is closed. Message them if you need to change something.</p>}
-          <ul className="divide-y divide-patra border-y border-patra">
+          <ul className="divide-y divide-kajal/25 border-y border-kajal/25">
             {page.items.map((item) => (
               <li key={item.key} className="py-5">
                 <div className="flex items-start gap-4">
-                  <Scale state={item.status} className="h-11" />
                   <div className="min-w-0 flex-1">
                     <h2 className="text-heading">{item.label}</h2>
                     {!item.required && item.status === "missing" && <p className="text-kajal-soft">Only if you have it</p>}
-                    <p aria-live="polite" className={`font-medium ${item.status === "issue" ? "text-kumkum" : item.status === "ok" ? "text-neem" : "text-kajal-soft"}`}>
+                    <p aria-live="polite" className={`font-medium ${item.status === "issue" ? "text-kumkum-ink" : item.status === "ok" ? "text-neem-ink" : "text-kajal-soft"}`}>
                       {sending === item.key ? "Sending and checking" : SAY[item.status]}
                     </p>
                     {item.note && item.status !== "ok" && <p className="mt-1 text-lg leading-snug whitespace-pre-line">{item.note}</p>}
@@ -66,7 +66,7 @@ export function UploadView({ token, first }: { token: string; first: ClientView 
                 </div>
                 {page.uploads_open && (
                   <div key={item.status} className="mt-4">
-                    <FilePick size="lg" label={`Choose file for ${item.label}`} disabled={pending} className={`w-full ${item.status === "missing" || item.status === "issue" ? MAIN : "bg-patra text-kajal"}`}
+                    <FilePick size="lg" label={`Choose file for ${item.label}`} disabled={pending} className={`w-full ${item.status === "missing" || item.status === "issue" ? MAIN : "bg-haldi-pale text-kajal"}`}
                       onPick={(form) => { setSending(item.key); run(() => uploadFromClient(token, item.key, form)); }}>
                       {sending === item.key ? "Sending" : item.status === "missing" ? "Choose file" : "Send a different file"}
                     </FilePick>
@@ -79,7 +79,7 @@ export function UploadView({ token, first }: { token: string; first: ClientView 
           <section className="mt-12 text-kajal-soft">
             <p>{page.consent.person} agreed to the privacy notice on {when(page.consent.at!)}.</p>
             <details className="mt-2"><summary className="cursor-pointer font-semibold text-kajal">Read the notice</summary><div className="mt-3"><NoticeText page={page} /></div></details>
-            <GlassButton className="mt-5 bg-patra text-kajal" material="tinted" disabled={pending}
+            <GlassButton className="mt-5 bg-haldi-pale text-kajal" material="tinted" disabled={pending}
               onClick={() => run(() => withdrawConsent(token), () => toast("Consent withdrawn. Your accountant has been told."))}>Withdraw consent</GlassButton>
           </section>
         </>}

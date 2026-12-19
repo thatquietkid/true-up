@@ -83,7 +83,7 @@ export function Hero({ open, whole }: { open: Layers; whole: Layers }) {
               </li>
             ))}
             {step !== "whole" && step !== "idle" && (
-              <li className="flex items-center gap-3 border-t-2 border-dashed border-kumkum py-1.5 font-semibold text-kumkum">23 to 30 Nov is missing</li>
+              <li className="flex items-center gap-3 border-t-2 border-dashed border-kumkum py-1.5 font-semibold text-kumkum-ink">23 to 30 Nov is missing</li>
             )}
           </ul>
           <div aria-live="polite" className="pt-3">
