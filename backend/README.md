@@ -38,3 +38,24 @@ Start with samples/clean for November 2026. Pair the clean register with samples
 Use samples/issues/partial.csv with the statementPeriod shown above to request 23 to 30 Nov. Without declared dates it warns because quiet days are possible. The balance sample breaks at row 4. Use format, checksum and duplicate samples as register inputs. The Udyam sample has too few digits.
 
 This is a consistency check, not proof of all pages, identity, registration or filing eligibility. GSTIN screening targets standard 15-character IDs with the ordinary Z marker. No live lookups. No PDF, photo, workbook, multi-line invoice or amendment processing.
+
+## CI and standalone Vercel API
+
+GitHub Actions runs npm ci and npm run verify (strict typecheck and all tests)
+on pushes and pull requests, without deployment credentials. Vercel independently
+runs the same checks before publishing. Deploy manually from backend with
+`vercel deploy --prod` after linking the true-up-checks project. If connecting
+GitHub later, set the Vercel root directory to backend and framework to Other.
+
+GET / or /api/trueup reports health. POST /api/trueup accepts application/json
+up to 4,000,000 bytes with Authorization: Bearer <TRUEUP_API_KEY>. Set a random
+secret of at least 32 characters in the server environment. Keep it out of
+client bundles and logs. Use synthetic demo files only.
+
+- Check: send { "action": "check", "file": { "kind": "bank", "csv": "..." },
+  "period": { "start": "2026-11-01", "end": "2026-11-30" } }.
+- Compare: send { "action": "reconcile", "register": "...", "gstr2b": "..." }.
+
+The caller must inspect the returned array even on HTTP 200. The endpoint is
+for server-to-server use. The application must authorize its own client uploads
+and remove staff-only details before returning client feedback.
