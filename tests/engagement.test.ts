@@ -124,22 +124,6 @@ describe("becoming ready", () => {
 });
 
 describe("today board", () => {
-  it("gives every file its documents in checklist order, each with its state", async () => {
-    const e = await openFile(c);
-    await c.engagements.uploadFromClient(e.token, "sales_register", csv("good"));
-    await c.engagements.uploadFromClient(e.token, "bank_statement", csv("bad"));
-    const row = (await c.engagements.today()).waiting.find((r) => r.id === e.id)!;
-    expect(row.documents.map((d) => [d.short, d.status])).toEqual([["Sales", "ok"], ["Purchases", "missing"], ["Bank", "issue"], ["GSTR-2B", "missing"]]);
-  });
-
-  it("leaves out an optional document nobody asked for, and shows it once staff do", async () => {
-    const e = await openFile(c, { template: "itr", period: "2025", dueDate: "2026-12-31" });
-    const shorts = async () => (await c.engagements.today()).waiting.find((r) => r.id === e.id)!.documents.map((d) => d.short);
-    expect(await shorts()).toEqual(["Bank", "Income", "AIS"]);
-    await c.engagements.requestDocument({ engagementId: e.id, key: "deductions", note: "LIC receipt please", actor: "Riya" });
-    expect(await shorts()).toEqual(["Bank", "Income", "Deductions", "AIS"]);
-  });
-
   it("groups by status and counts days from the date in India", async () => {
     const e = await openFile(c);
     await c.engagements.uploadFromClient(e.token, "bank_statement", csv("bad"));

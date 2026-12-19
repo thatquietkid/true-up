@@ -34,7 +34,7 @@ export function SignInForm() {
         <label className="flex flex-col gap-1.5 font-medium">Password
           <input name="password" type="password" autoComplete="current-password" required className="field" />
         </label>
-        <p role="alert" className="min-h-6 font-medium text-kumkum-ink">{error}</p>
+        <p role="alert" className="min-h-6 font-medium text-kumkum">{error}</p>
         <GlassButton type="submit" size="lg" material="tinted" className={`w-full ${MAIN}`} disabled={pending}>{pending ? "Signing in" : "Sign in"}</GlassButton>
       </form>
       <p className="mt-4 text-sm">Are you a client? Use the link your accountant sent you. You do not need a password.</p>

@@ -8,7 +8,7 @@ import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { GlassDialog, GlassDialogContent, GlassDialogDescription, GlassDialogTitle } from "@/components/liquid-glass/glass-dialog";
 import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
 import { toast } from "@/components/liquid-glass/glass-toast";
-import { Hide } from "@/components/brand";
+import { Armour, type ScaleState } from "@/components/brand";
 import { MAIN, useAct } from "@/components/staff";
 import { due, rupees } from "@/lib/format";
 import type { Board, BoardRow, EngagementStatus } from "@/server/types";
@@ -22,6 +22,12 @@ const GROUPS: { status: EngagementStatus; tab: string; title: string; empty: str
   { status: "approved", tab: "Approved", title: "Approved", empty: "No files approved yet." },
 ];
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+function scales(row: BoardRow): { label: string; state: ScaleState }[] {
+  const open = row.outstanding.map((o) => ({ label: o.label, state: o.status as ScaleState }));
+  const done = Array.from({ length: row.items_ok }, (_, i) => ({ label: `Document ${i + 1}`, state: "ok" as const }));
+  return [...done, ...open];
+}
 
 /** The one thing to know about this file. */
 function note(row: BoardRow): string {
@@ -67,32 +73,31 @@ export function TodayBoard({ board, clients, me, header, art }: {
         </div>
       </div>
 
-      <div className="mx-auto max-w-[82rem] space-y-14 px-5 pt-6 pb-20 sm:px-10">
+      <div className="mx-auto max-w-[82rem] space-y-12 px-5 py-10 sm:px-10">
         {shown.length === 0 && <p className="max-w-[46ch] text-lg">No files yet. Open one for a client and True-up will give you a link to send them.</p>}
         {shown.map((g) => (
           <section key={g.status}>
             <h2 className="text-heading">{g.title}</h2>
             {board[g.status].length === 0 ? <p className="mt-2 text-kajal-soft">{g.empty}</p> : (
-              /* Rows overlap and step sideways, as scales do. Names and notes stay on straight edges so they can be scanned. */
-              <ul className="mt-4 max-md:space-y-10">
-                {board[g.status].map((row, i) => (
-                  <li key={row.id} className="relative grid items-center gap-x-10 gap-y-3 md:-mb-4 md:grid-cols-[14rem_minmax(0,27rem)_minmax(0,1fr)]" style={{ zIndex: board[g.status].length - i }}>
+              <ul className="mt-3 divide-y divide-patra border-y border-patra">
+                {board[g.status].map((row) => (
+                  <li key={row.id} className="grid items-center gap-x-6 gap-y-2 py-4 md:grid-cols-[minmax(0,15rem)_auto_minmax(0,1fr)_auto]">
                     <div>
-                      <Link href={`/files/${row.id}`} className="font-display text-[1.35rem] leading-tight font-bold underline-offset-4 hover:underline">{row.client_name}</Link>
+                      <Link href={`/files/${row.id}`} className="font-display text-xl font-semibold underline-offset-4 hover:underline">{row.client_name}</Link>
                       <p className="text-kajal-soft">{row.service}, {row.period_label}</p>
                     </div>
-                    <Hide documents={row.documents} className={`max-w-[25rem] pr-[2.5%] ${i % 2 ? "md:translate-x-[3rem]" : ""}`} />
-                    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 md:pl-6">
-                      <div className="max-w-[24rem]">
-                        <p className={row.consent === "withdrawn" ? "font-bold text-kumkum-ink" : "font-semibold"}>{note(row)}</p>
-                        {row.status !== "approved" && <p className={row.days_left < 0 ? "font-bold text-kumkum-ink" : "text-kajal-soft"}>{due(row.days_left)}</p>}
-                      </div>
+                    <Armour items={scales(row)} className="h-9" />
+                    <div>
+                      <p className={row.consent === "withdrawn" ? "font-semibold text-kumkum" : "font-medium"}>{note(row)}</p>
+                      {row.status !== "approved" && <p className={row.days_left < 0 ? "font-semibold text-kumkum" : "text-kajal-soft"}>{due(row.days_left)}</p>}
+                    </div>
+                    <div className="flex gap-2 md:justify-self-end">
                       {row.status === "ready" && (
                         <GlassButton material="tinted" className={MAIN} disabled={pending}
                           onClick={() => act(() => moveEngagement({ engagementId: row.id, action: "start" }), `Started ${row.client_name}`)}>Start prep</GlassButton>
                       )}
                       {row.status === "waiting" && row.outstanding.some((o) => o.who === "client" && o.status !== "review") && (
-                        <GlassButton material="tinted" className="bg-haldi-pale text-kajal" disabled={pending}
+                        <GlassButton material="tinted" className="bg-haldi text-kajal" disabled={pending}
                           onClick={() => act(() => draftNudge(row.id), undefined, (text) => setNudge({ row, text }))}>Write reminder</GlassButton>
                       )}
                     </div>
@@ -108,7 +113,7 @@ export function TodayBoard({ board, clients, me, header, art }: {
         <GlassDialogContent>
           <GlassDialogTitle>Reminder for {nudge?.row.client_name}</GlassDialogTitle>
           <GlassDialogDescription>It lists only what is missing. You send it yourself.</GlassDialogDescription>
-          <p className="max-h-[40vh] overflow-y-auto rounded-2xl bg-haldi-pale p-4 break-words whitespace-pre-line text-kajal">{nudge?.text}</p>
+          <p className="max-h-[40vh] overflow-y-auto rounded-2xl bg-neem-pale p-4 break-words whitespace-pre-line text-kajal">{nudge?.text}</p>
           <div className="flex flex-wrap justify-end gap-2 pb-2">
             <GlassButton onClick={() => setNudge(null)}>Close</GlassButton>
             {nudge?.row.whatsapp && (

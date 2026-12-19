@@ -4,7 +4,7 @@ import type { ChecksEngine, CheckResult, Exception, UploadedFile } from "../cont
 import { AppError } from "./errors";
 import type { Db, FileStore } from "./ports";
 import { privacyNotice, type Firm } from "./privacy";
-import { TEMPLATES, type TemplateItem } from "./templates";
+import { TEMPLATES } from "./templates";
 import type { Board, BoardRow, Client, ClientView, Consent, Engagement, Item } from "./types";
 import { actor, id, parse, text } from "./validate";
 
@@ -58,15 +58,6 @@ export function summarise(results: CheckResult[]): { status: "ok" | "review" | "
   const shown = results.filter((r) => r.status !== "pass");
   const status = shown.some((r) => r.status === "fail") ? "issue" : shown.length ? "review" : "ok";
   return { status, note: shown.map((r) => r.message).join("\n") || null };
-}
-
-/** The board query names only what is outstanding. Any other required document on the template is in. */
-function documentsOf(row: Omit<BoardRow, "documents">): BoardRow["documents"] {
-  const items: TemplateItem[] = Object.values(TEMPLATES).find((t) => t.service === row.service)?.items ?? [];
-  return items.flatMap(({ key, label, short, required }) => {
-    const open = row.outstanding.find((o) => o.key === key);
-    return open || required ? [{ label, short, status: open?.status ?? "ok" }] : [];
-  });
 }
 
 export function engagementService({ db, files, checks, appUrl, firm, now = () => new Date() }: Deps) {
@@ -167,16 +158,16 @@ export function engagementService({ db, files, checks, appUrl, firm, now = () =>
       return db.call("tu_open_engagement", {
         p_client_id: v.clientId, p_service: template.service, p_template: v.template,
         p_period_label: period.label, p_period_start: period.start, p_period_end: period.end, p_due_date: due,
-        p_assignee: v.assignee, p_reviewer: v.reviewer, p_items: template.items.map(({ short: _, ...item }) => item), p_actor: v.actor,
+        p_assignee: v.assignee, p_reviewer: v.reviewer, p_items: template.items, p_actor: v.actor,
       });
     },
 
     /** Every file grouped by status, soonest due first. "Today" is the date in India. */
     async today(): Promise<Board> {
       const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now());
-      const rows = await db.call<Omit<BoardRow, "documents">[]>("tu_today_board", { p_today: today });
+      const rows = await db.call<BoardRow[]>("tu_today_board", { p_today: today });
       const board: Board = { waiting: [], ready: [], in_prep: [], in_review: [], approved: [] };
-      for (const row of rows) board[row.status].push({ ...row, documents: documentsOf(row) });
+      for (const row of rows) board[row.status].push(row);
       return board;
     },
 

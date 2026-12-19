@@ -49,7 +49,7 @@ For a hosted database, apply `supabase/migrations`, then set the server key once
 
 | Address | Who | What |
 |---|---|---|
-| `/` | Anyone | Landing page. Its sample statement is checked by the real engine, and a test compares its story with the log True-up really writes. |
+| `/` | Anyone | Landing page. Its sample statement is checked by the real engine. |
 | `/sign-in`, `/today`, `/files/[id]` | Staff | Sign in, the Today board, and one client's file with its review. |
 | `/upload/[token]` | Clients | Privacy notice, then the list of documents to send. Built for phones. |
 
@@ -59,13 +59,12 @@ For a hosted database, apply `supabase/migrations`, then set the server key once
 
 | Name | Colour | For |
 |---|---|---|
-| `haldi` | Turmeric `#F2B705` | The ground everything stands on |
+| `haldi` | Turmeric `#F2B705` | The brand: headers and grounds |
 | `kumkum` | Vermilion `#B3202A` | Missing or wrong. Never decoration |
 | `neem` | Leaf green `#1F6B45` | Complete |
-| `kajal` | Lampblack `#1C2018` | Words, main buttons, and every document that is in |
-| `chuna` | Limewash `#F6F8F2` | Words on lampblack |
-
-`haldi-pale` is for second buttons and documents staff need to look at. Use `kumkum-ink` and `neem-ink` for text, because the plain shades are too light to read on turmeric.
+| `kajal` | Lampblack `#1C2018` | Words and main buttons |
+| `chuna` | Limewash `#F6F8F2` | Working surface |
+| `patra` | Dry leaf `#DFE4D5` | Quiet lines and second buttons |
 
 **Type:** Anek Latin, wide and bold, for headings. Mukta for everything else. Both are by Ek Type and have Devanagari partners for Hindi.
 
