@@ -6,5 +6,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["*.ts", "test/*.ts"]
+  "include": ["*.ts", "api/*.ts", "test/*.ts"]
 }

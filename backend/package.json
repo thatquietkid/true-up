@@ -1,7 +1,9 @@
 {
   "name": "true-up-checks",
   "private": true,
+  "engines": { "node": "22.x" },
   "scripts": {
+    "verify": "npm run typecheck && npm test",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
