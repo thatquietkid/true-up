@@ -1,14 +1,17 @@
 {
   "name": "true-up-checks",
   "private": true,
-  "engines": { "node": "22.x" },
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "verify": "npm run typecheck && npm test",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "csv-parse": "^7.0.3"
+    "csv-parse": "^7.0.3",
+    "unpdf": "3.1.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

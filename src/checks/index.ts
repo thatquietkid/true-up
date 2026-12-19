@@ -1,4 +1,5 @@
 import * as engine from "../../backend";
+import { checkBankPdf } from "../../backend/pdf";
 import type { ChecksEngine, DocKind, UploadedFile } from "../contracts";
 
 // Connects the checks engine in backend/ to the workflow. The engine takes CSV text and has its own document names.
@@ -16,6 +17,10 @@ const toCsv = (file: UploadedFile) => new TextDecoder().decode(file.bytes);
 export const checks: ChecksEngine = {
   checkFile(file, period) {
     const kind = ENGINE_KIND[file.kind];
+    if (kind === "bank" && (file.mimeType === "application/pdf" || /\.pdf$/i.test(file.name) ||
+        new TextDecoder().decode(file.bytes.subarray(0, 5)) === "%PDF-")) {
+      return checkBankPdf(file.bytes, period);
+    }
     if (!kind) return [{ check: "received", status: "pass", message: "Received. Your accountant will look at this one." }];
     return engine.checkFile({ kind, csv: toCsv(file) }, period);
   },
