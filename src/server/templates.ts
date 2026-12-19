@@ -16,7 +16,7 @@ const item = (key: string, label: string, kind: DocKind, hint: string | null = n
 
 const iso = (y: number, m: number, d: number) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
 
-const bank = item("bank_statement", "Bank statement", "bank_statement", "CSV from your bank, covering the whole period");
+const bank = item("bank_statement", "Bank statement", "bank_statement", "Upload the full period as a bank CSV or a searchable PDF with statement dates and running balances (up to 2 MB).");
 const purchases = item("purchase_register", "Purchase register", "purchase_register", "All purchase bills for the period, as CSV");
 const sales = item("sales_register", "Sales register", "sales_register", "All sales invoices for the period, as CSV");
 

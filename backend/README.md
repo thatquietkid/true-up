@@ -37,7 +37,25 @@ Start with samples/clean for November 2026. Pair the clean register with samples
 
 Use samples/issues/partial.csv with the statementPeriod shown above to request 23 to 30 Nov. Without declared dates it warns because quiet days are possible. The balance sample breaks at row 4. Use format, checksum and duplicate samples as register inputs. The Udyam sample has too few digits.
 
-This is a consistency check, not proof of all pages, identity, registration or filing eligibility. GSTIN screening targets standard 15-character IDs with the ordinary Z marker. No live lookups. No PDF, photo, workbook, multi-line invoice or amendment processing.
+These checks cannot prove that all pages are present, verify identity or establish registration or filing eligibility. GSTIN screening targets standard 15-character IDs with the ordinary Z marker. No live lookups, photo, workbook, multi-line invoice or amendment processing.
+
+## Searchable bank PDFs
+
+The workflow accepts PDF bytes for bank_statement. For the authenticated API use
+`{"action":"check","period":{"start":"2026-11-01","end":"2026-11-30"},"file":{"kind":"bank","pdfBase64":"..."}}`.
+Use standard base64 without a data URL prefix. Do not supply CSV or statementPeriod
+alongside the PDF. Extraction uses local PDF.js via unpdf. Limits are 2 MB and 20 pages.
+
+Supported statements have a printed line like "Statement period: 01/11/2026 to 30/11/2026".
+Each page needs a Date / Debit / Credit / Balance table in chronological or reverse
+order. An optional aligned Narration, Description or Particulars column can follow Date.
+Use zeros or dashes in unused amount cells. Scans, password-protected PDFs, wrapped
+transactions and unrecognised layouts may require a CSV export. Only explicit
+"Account ending 1234" labels and "Page 1 of 2" markers are cross-checked when present.
+
+For a November 2026 demo, upload samples/issues/partial.pdf, then replace it with
+samples/clean/bank.pdf. Both end transactions on 22 November. Only the second declares
+full coverage. Replace with samples/issues/balance.pdf to show a page 2 discrepancy.
 
 ## CI and standalone Vercel API
 

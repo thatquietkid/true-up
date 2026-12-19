@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { checkBankPdf } from "../pdf";
 import { checkFile, reconcile, type Period } from "../index";
 
 function reply(body: unknown, status = 200) {
@@ -34,6 +35,14 @@ export default {
       data = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
     } catch {
       return invalid();
+    }
+    if (data?.action === "check" && data.file?.pdfBase64 !== undefined) {
+      const { pdfBase64, kind, csv, statementPeriod } = data.file;
+      if (kind !== "bank" || !period(data.period) || typeof pdfBase64 !== "string" ||
+          !pdfBase64 || csv !== undefined || statementPeriod !== undefined) return invalid();
+      const pdf = Buffer.from(pdfBase64, "base64");
+      if (pdf.toString("base64") !== pdfBase64) return invalid();
+      return reply(await checkBankPdf(pdf, data.period));
     }
     if (data?.action === "reconcile" && typeof data.register === "string" &&
         typeof data.gstr2b === "string")
