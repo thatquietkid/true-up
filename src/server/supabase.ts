@@ -10,6 +10,9 @@ export function env(name: string): string {
   return value;
 }
 
+/** Settings the services need besides the connection itself. Throws if one is missing. */
+export const settings = () => ({ appUrl: env("APP_URL"), firm: { name: env("FIRM_NAME"), contact: env("FIRM_CONTACT") } });
+
 export function connect(): { db: Db; files: FileStore } {
   const client = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), {
     auth: { persistSession: false, autoRefreshToken: false },

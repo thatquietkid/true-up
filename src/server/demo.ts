@@ -27,6 +27,8 @@ export async function seedDemo({ engagements, review }: App): Promise<void> {
   }
   /** Sends all four documents, clean unless told otherwise. */
   async function fill(e: Engagement, { bank = "clean/bank.csv", register = "clean/register.csv", gstr2b = "clean/gstr2b.csv" } = {}) {
+    const { notice } = await engagements.clientView(e.token);
+    await engagements.giveConsent(e.token, { person: `Owner, ${e.client.name}`, noticeVersion: notice.version });
     await engagements.uploadFromClient(e.token, "sales_register", await sample("clean/register.csv"));
     await engagements.uploadFromClient(e.token, "purchase_register", await sample(register));
     await engagements.uploadFromClient(e.token, "bank_statement", await sample(bank));

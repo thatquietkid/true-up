@@ -21,6 +21,8 @@ beforeEach(() => {
   vi.stubEnv("SUPABASE_ANON_KEY", "anon");
   vi.stubEnv("TRUEUP_DB_KEY", "key");
   vi.stubEnv("APP_URL", "https://true-up.test");
+  vi.stubEnv("FIRM_NAME", "Test & Co");
+  vi.stubEnv("FIRM_CONTACT", "help@test.example");
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
@@ -74,7 +76,7 @@ describe("signing in", () => {
 });
 
 describe("staff actions", () => {
-  const PUBLIC = ["signIn", "signOut", "uploadFromClient"];
+  const PUBLIC = ["signIn", "signOut", "uploadFromClient", "clientPage", "giveConsent", "withdrawConsent"];
 
   it("all refuse someone who is not signed in", async () => {
     const actions = Object.entries(await load()).filter(([name]) => !PUBLIC.includes(name)) as [string, (...args: unknown[]) => Promise<unknown>][];

@@ -31,6 +31,12 @@ describe("database access", () => {
     await expect(sqlAs("anon", "delete from tu_events")).rejects.toThrow("permission denied");
   });
 
+  it("keeps consent records append-only, because they are the firm's proof", async () => {
+    await expect(sqlAs("anon", "update tu_consents set person = 'x'")).rejects.toThrow("permission denied");
+    await expect(sqlAs("anon", "delete from tu_consents")).rejects.toThrow("permission denied");
+    await expect(sqlAs("authenticated", "select * from tu_consents")).rejects.toThrow("permission denied");
+  });
+
   it("hides the key table and blocks signed-in Supabase users", async () => {
     await expect(sqlAs("anon", "select * from tu_secret")).rejects.toThrow("permission denied");
     await expect(sqlAs("authenticated", "select * from tu_clients")).rejects.toThrow("permission denied");

@@ -12,7 +12,7 @@ beforeAll(async () => {
   c = await setup();
   const files = { save: async (p: string, b: Uint8Array) => void c.stored.set(p, b), read: async (p: string) => c.stored.get(p)! };
   // The real checks engine, so the demo shows what the product really says.
-  app = { engagements: engagementService({ db: c.db, files, checks, appUrl: () => "https://true-up.test", now: () => new Date("2026-12-19T04:00:00Z") }), review: c.review };
+  app = { engagements: engagementService({ db: c.db, files, checks, appUrl: () => "https://true-up.test", firm: c.deps.firm, now: () => new Date("2026-12-19T04:00:00Z") }), review: c.review };
   await seedDemo(app);
   board = await app.engagements.today();
 });
@@ -53,6 +53,11 @@ describe("demo firm", () => {
     const done = await app.engagements.get(row("approved", "Khan Motors").id);
     expect(done.approved_by).toBe(done.reviewer);
     expect(done.prepared_by).not.toBe(done.approved_by);
+  });
+
+  it("has consent from every client who sent something", () => {
+    const all = Object.values(board).flat();
+    expect(all.filter((r) => r.consent === "none").map((r) => r.client_name)).toEqual(["Sharma Traders"]);
   });
 
   it("refuses to run when there are already clients", async () => {

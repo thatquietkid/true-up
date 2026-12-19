@@ -3,14 +3,15 @@ import { z } from "zod";
 import type { ChecksEngine, CheckResult, Exception, UploadedFile } from "../contracts";
 import { AppError } from "./errors";
 import type { Db, FileStore } from "./ports";
+import { privacyNotice, type Firm } from "./privacy";
 import { TEMPLATES } from "./templates";
-import type { Board, BoardRow, Client, ClientView, Engagement, Item } from "./types";
+import type { Board, BoardRow, Client, ClientView, Consent, Engagement, Item } from "./types";
 import { actor, id, parse, text } from "./validate";
 
 /** Vercel rejects request bodies over 4.5 MB. The storage bucket enforces the same 4 MB. */
 export const MAX_FILE_BYTES = 4 * 1024 * 1024;
 
-export type Deps = { db: Db; files: FileStore; checks: ChecksEngine; appUrl: () => string; now?: () => Date };
+export type Deps = { db: Db; files: FileStore; checks: ChecksEngine; appUrl: () => string; firm: () => Firm; now?: () => Date };
 export type IncomingFile = { name: string; mimeType: string; bytes: Uint8Array };
 
 const BAD_LINK = "This link is not valid. Please ask your accountant for a new one.";
@@ -42,6 +43,9 @@ const newEngagement = z
 /** Used both to ask for a document again and to confirm one. */
 const documentNote = z.object({ engagementId: id, key: text(60), note: text(500), actor });
 
+const agreement = z.object({ person: text(120), noticeVersion: z.string() });
+
+export type Agreement = z.input<typeof agreement>;
 export type NewClient = z.input<typeof newClient>;
 export type NewEngagement = z.input<typeof newEngagement>;
 export type DocumentNote = z.input<typeof documentNote>;
@@ -56,7 +60,7 @@ export function summarise(results: CheckResult[]): { status: "ok" | "review" | "
   return { status, note: shown.map((r) => r.message).join("\n") || null };
 }
 
-export function engagementService({ db, files, checks, appUrl, now = () => new Date() }: Deps) {
+export function engagementService({ db, files, checks, appUrl, firm, now = () => new Date() }: Deps) {
   async function get(engagementId: string): Promise<Engagement> {
     const found = await db.call<Engagement | null>("tu_get_engagement", { p_id: parse(id, engagementId) });
     if (!found) throw new AppError("not_found", "File not found");
@@ -64,10 +68,14 @@ export function engagementService({ db, files, checks, appUrl, now = () => new D
   }
 
   async function clientView(token: string): Promise<ClientView> {
-    const view = await db.call<ClientView | null>("tu_client_view", { p_token: token });
+    const view = await db.call<(Omit<ClientView, "notice" | "consent"> & { consent: Consent | null }) | null>("tu_client_view", { p_token: token });
     if (!view) throw new AppError("not_found", BAD_LINK);
-    return view;
+    const given = hasAgreed(view.consent);
+    return { ...view, notice: privacyNotice(firm()), consent: { given, person: given ? view.consent!.person : null, at: given ? view.consent!.at : null } };
   }
+
+  /** Agreeing to an older notice does not count. */
+  const hasAgreed = (consent: Consent | null) => consent?.action === "given" && consent.notice_version === privacyNotice(firm()).version;
 
   async function load(item: Item): Promise<UploadedFile> {
     return { kind: item.kind, name: item.file_name!, mimeType: item.meta!.mime_type, bytes: await files.read(item.file_path!) };
@@ -167,7 +175,24 @@ export function engagementService({ db, files, checks, appUrl, now = () => new D
     async uploadFromClient(token: string, key: string, file: IncomingFile): Promise<ClientView> {
       const e = await db.call<Engagement | null>("tu_get_engagement", { p_token: token });
       if (!e) throw new AppError("not_found", BAD_LINK);
+      if (!hasAgreed(e.consent)) throw new AppError("consent_needed", "Please read and accept the privacy notice first");
       await upload(e, key, file, "client", e.client.name);
+      return clientView(token);
+    },
+
+    /** `noticeVersion` is the one the person was shown. The exact wording is saved with their answer. */
+    async giveConsent(token: string, input: Agreement): Promise<ClientView> {
+      const v = parse(agreement, input);
+      const { notice } = await clientView(token);
+      if (v.noticeVersion !== notice.version) throw new AppError("conflict", "The privacy notice has changed. Please read it again.");
+      await db.call("tu_give_consent", { p_token: token, p_person: v.person, p_notice: notice });
+      return clientView(token);
+    },
+
+    /** One step, as easy as agreeing. Does nothing if there is no consent to withdraw. */
+    async withdrawConsent(token: string): Promise<ClientView> {
+      await clientView(token);
+      await db.call("tu_withdraw_consent", { p_token: token });
       return clientView(token);
     },
 

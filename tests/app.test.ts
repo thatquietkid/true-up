@@ -21,6 +21,8 @@ beforeEach(() => {
   vi.stubEnv("SUPABASE_ANON_KEY", "anon");
   vi.stubEnv("TRUEUP_DB_KEY", "right-key");
   vi.stubEnv("APP_URL", "https://true-up.test");
+  vi.stubEnv("FIRM_NAME", "Test & Co");
+  vi.stubEnv("FIRM_CONTACT", "help@test.example");
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
@@ -35,6 +37,11 @@ describe("health", () => {
   it("fails with the wrong key", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.stubEnv("TRUEUP_DB_KEY", "wrong-key");
+    expect(await health()).toBe(503);
+  });
+  it.each(["APP_URL", "FIRM_NAME", "FIRM_CONTACT"])("fails when %s is not set", async (name) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv(name, "");
     expect(await health()).toBe(503);
   });
 });
@@ -52,6 +59,8 @@ describe("server actions", () => {
     const a = await load();
     const e = await open(a, "Sharma Traders");
     must(await a.signOut()); // The client has only the link.
+    const page = must(await a.clientPage(e.token));
+    must(await a.giveConsent(e.token, { person: "Meena Sharma", noticeVersion: page.notice.version }));
     must(await a.uploadFromClient(e.token, "sales_register", form("clean/register.csv")));
     must(await a.uploadFromClient(e.token, "purchase_register", form("clean/register.csv")));
     const view = must(await a.uploadFromClient(e.token, "bank_statement", form("issues/partial.csv")));

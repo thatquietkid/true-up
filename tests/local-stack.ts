@@ -140,6 +140,6 @@ export async function startLocalSupabase(key: string, port = 0) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { url } = await startLocalSupabase("local-only", 54329);
-  console.log(`Local database ready. Put this in .env.local:\n\nSUPABASE_URL=${url}\nSUPABASE_ANON_KEY=local\nTRUEUP_DB_KEY=local-only\nAPP_URL=https://true-up.example`);
+  console.log(`Local database ready. Put this in .env.local:\n\nSUPABASE_URL=${url}\nSUPABASE_ANON_KEY=local\nTRUEUP_DB_KEY=local-only\nAPP_URL=https://true-up.example\nFIRM_NAME=Demo & Co\nFIRM_CONTACT=privacy@demo.example`);
   console.log(`\nStaff logins, local only:\n${LOCAL_STAFF.map((s) => `${s.email} / ${s.password}  (${s.role})`).join("\n")}`);
 }

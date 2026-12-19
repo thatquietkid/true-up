@@ -1,4 +1,4 @@
-export type ErrorCode = "not_found" | "conflict" | "invalid" | "unavailable" | "signed_out" | "forbidden";
+export type ErrorCode = "not_found" | "conflict" | "invalid" | "unavailable" | "signed_out" | "forbidden" | "consent_needed";
 
 /** The message is safe to show to a user. Anything else that is thrown is not. */
 export class AppError extends Error {
@@ -8,7 +8,7 @@ export class AppError extends Error {
   }
 }
 
-const SQL_CODES: Record<string, ErrorCode> = { TU404: "not_found", TU409: "conflict", TU422: "invalid" };
+const SQL_CODES: Record<string, ErrorCode> = { TU403: "consent_needed", TU404: "not_found", TU409: "conflict", TU422: "invalid" };
 
 export function fromDbError(error: { code?: string; message: string }): AppError {
   const code = error.code ? SQL_CODES[error.code] : undefined;

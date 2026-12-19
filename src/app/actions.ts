@@ -1,7 +1,7 @@
 "use server";
 
 import { server } from "../server";
-import type { DocumentNote, IncomingFile, NewClient, NewEngagement } from "../server/engagement";
+import type { Agreement, DocumentNote, IncomingFile, NewClient, NewEngagement } from "../server/engagement";
 import { AppError, type ErrorCode } from "../server/errors";
 import type { Move, Settle } from "../server/review";
 import { assertMayMove, type Staff } from "../server/staff";
@@ -38,6 +38,16 @@ export async function signIn({ email, password }: { email: string; password: str
 }
 export async function signOut() {
   return run(async () => (await session()).signOut());
+}
+/** Everything the client upload page shows, including the privacy notice. */
+export async function clientPage(token: string) {
+  return run(() => server().engagements.clientView(token));
+}
+export async function giveConsent(token: string, input: Agreement) {
+  return run(() => server().engagements.giveConsent(token, input));
+}
+export async function withdrawConsent(token: string) {
+  return run(() => server().engagements.withdrawConsent(token));
 }
 /** Client upload page. The link's token is the only credential. The form has one field, "file". */
 export async function uploadFromClient(token: string, key: string, form: FormData) {

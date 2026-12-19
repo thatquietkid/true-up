@@ -45,6 +45,18 @@ Work test-first: write the test, see it fail, then write the code. `npm test` ru
 
 For a hosted database, apply `supabase/migrations`, then set the server key once: `insert into public.tu_secret (secret) values ('<long random value>');`
 
+## Privacy consent
+
+A client must accept a privacy notice before their first upload. The wording is in `src/server/privacy.ts`, written to cover the DPDP Rules 2025. **Have a lawyer read it before using real client data.**
+
+- For the upload page: `clientPage(token)` returns `notice` and `consent.given`. While that is false, show the notice, ask for the person's name, and call `giveConsent(token, { person, noticeVersion: notice.version })`. Do not tick or fill in anything for them. Always show a way to withdraw, which calls `withdrawConsent(token)`.
+- One consent covers all of a client's files. Changing the wording, `FIRM_NAME` or `FIRM_CONTACT` asks everyone again.
+- Each answer is saved with the name, the time and the exact wording, and cannot be edited.
+- After a withdrawal, uploads stop and the Today board shows `consent: "withdrawn"`. **True-up does not delete the files. The firm must do that**, keeping only what the law requires.
+- Documents uploaded by staff do not need consent in True-up.
+
+Not built yet: the notice in Hindi and other Indian languages, which the Act requires offering.
+
 ## Staff logins
 
 Staff sign in with an email and password held by Supabase Auth. An article prepares files; only a senior can approve one or send it back. Names in the activity log come from the login, never from the request. Clients need no login, only their link.
