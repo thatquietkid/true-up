@@ -40,7 +40,9 @@
 }
 
 @layer base {
-  html { background: var(--color-mist); color: var(--color-ink); font-family: var(--font-sans); font-variant-numeric: tabular-nums; scroll-behavior: smooth; }
+  html { background: var(--color-mist); color: var(--color-ink); font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: 1ms !important; } }
   body { min-height: 100dvh; font-size: 1.0625rem; line-height: 1.5; }
   h1, h2, h3 { font-family: var(--font-display); font-stretch: 105%; font-weight: 620; letter-spacing: -0.022em; text-wrap: balance; }
   p { text-wrap: pretty; }
@@ -66,26 +68,48 @@
 }
 
 /* The matching system. A record's two halves meet on the centre line. */
-.match-row { position: absolute; inset-inline: 0; top: 0; display: grid; grid-template-columns: 1fr 1fr; will-change: transform; }
-.match-half {
-  display: flex; align-items: center; gap: 0.75rem; height: 2.75rem; margin-inline: 1px; white-space: nowrap;
-  background: rgb(255 255 255 / 0.06); color: rgb(255 255 255 / 0.62); transition: background-color 400ms, color 400ms;
-}
-.match-lost { display: none; }
+.match-row { position: absolute; inset-inline: 0; top: 0; display: grid; grid-template-columns: 1fr 1fr; }
+.match-half { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; height: 2.75rem; padding-inline: 1rem; white-space: nowrap; background: rgb(255 255 255 / 0.06); color: rgb(255 255 255 / 0.78); }
+.match-lit { position: absolute; inset: 0; opacity: 0; background: linear-gradient(to right, transparent calc(50% - 1px), var(--color-mint) 0 calc(50% + 1px), transparent 0), rgb(134 214 181 / 0.2); }
+.match-lost, .match-row[data-open="true"] .match-found { display: none; }
+.match-row[data-open="true"] .match-lost { display: inline; }
+.match-row[data-open="true"] .match-half + .match-half { background: transparent; outline: 1.5px dashed var(--color-alert-soft); outline-offset: -1.5px; color: var(--color-alert-soft); }
 /* Records arrive out of the dark and leave into it, below the column names. */
 .match-fade { mask-image: linear-gradient(to bottom, transparent 6.6rem, #000 9.5rem, #000 72%, transparent); }
 @media (min-width: 64rem) {
   .match-fade { mask-image: linear-gradient(to bottom, transparent 7.2rem, #000 11rem, #000 70%, transparent), linear-gradient(to right, transparent, #000 13rem); mask-composite: intersect; }
 }
-.match-row[data-state="joined"] .match-half { background: rgb(134 214 181 / 0.2); color: white; }
-.match-row[data-state="joined"] .match-half + .match-half { box-shadow: -2px 0 0 var(--color-mint); }
-.match-row[data-state="open"] .match-half + .match-half { background: transparent; outline: 1.5px dashed var(--color-alert-soft); outline-offset: -1.5px; color: var(--color-alert-soft); }
-.match-row[data-state="open"] .match-found { display: none; }
-.match-row[data-state="open"] .match-lost { display: inline; }
+
+/* Opens and closes to the height of what is inside. */
+.open-row { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms; }
+.open-row > * { min-height: 0; }
+.open-row[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+
+/* The demo. Two phone screens side by side, and a board row that changes place. */
+.phone-screen { position: absolute; inset: 0; transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 520ms; visibility: hidden; }
+.phone-screen[data-side="left"] { transform: translateX(-30%); }
+.phone-screen[data-side="right"] { transform: translateX(100%); z-index: 1; }
+.phone-screen[data-on="true"] { transform: none; visibility: visible; transition-delay: 0s; }
+.board-move { transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1) 350ms; }
+.board-move[data-up="true"] { transform: translateY(-2.6rem); }
+.board-move[data-down="true"] { transform: translateY(5.1rem); }
+
+/* Sections below the fold are not laid out until they are near. */
+.later { content-visibility: auto; contain-intrinsic-size: auto 46rem; }
 
 @media (prefers-reduced-motion: no-preference) {
   .line-enter { animation: line-enter 760ms cubic-bezier(0.22, 1, 0.36, 1) both; }
   .soft-enter { animation: soft-enter 620ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .arrive { animation: arrive 480ms cubic-bezier(0.22, 1, 0.36, 1) 450ms both; transform-origin: 0 0; }
+  .pop { animation: soft-enter 320ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .sending { animation: sending 1250ms cubic-bezier(0.4, 0, 0.2, 1) both; transform-origin: 0 50%; }
+  /* Rises as it comes into view, driven by the scroll itself. Browsers without this show it in place. */
+  @supports (animation-timeline: view()) {
+    .rise { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+  }
 }
 @keyframes line-enter { from { transform: translateY(105%); } to { transform: none; } }
+@keyframes arrive { from { opacity: 0; transform: translateY(14px) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes sending { from { transform: scaleX(0.04); } to { transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
 @keyframes soft-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

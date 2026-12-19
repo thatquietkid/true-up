@@ -49,7 +49,7 @@ For a hosted database, apply `supabase/migrations`, then set the server key once
 
 | Address | Who | What |
 |---|---|---|
-| `/` | Anyone | Landing page. Its sample statement is checked by the real engine. |
+| `/` | Anyone | Landing page. Its sample statement is checked by the real engine, and a test compares the demo's messages with what True-up really writes. |
 | `/sign-in`, `/today`, `/files/[id]` | Staff | Sign in, the Today board, and one client's file with its review. |
 | `/upload/[token]` | Clients | Privacy notice, then the list of documents to send. Built for phones. |
 

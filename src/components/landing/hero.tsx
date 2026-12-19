@@ -2,12 +2,10 @@
 
 import { PauseIcon, PlayIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Link from "next/link";
 import { useState, useTransition } from "react";
 import { checkSample } from "@/app/actions";
 import { Logo, Slot } from "@/components/brand";
-import { GlassButton } from "@/components/liquid-glass/glass-button";
-import { GlassCard } from "@/components/liquid-glass/glass-card";
+import { Cta } from "./cta";
 import { MatchField } from "./match-field";
 
 type Step = "idle" | "caught" | "whole" | "failed";
@@ -50,8 +48,8 @@ export function Hero() {
       <header className="flex items-center justify-between gap-4 px-5 pt-5 sm:px-10">
         <Logo />
         <div className="flex items-center gap-2">
-          <GlassButton tint={0.12} className="!text-white w-10 !px-0 motion-reduce:hidden" aria-label={moving ? "Pause the moving background" : "Play the moving background"} icon={<HugeiconsIcon icon={moving ? PauseIcon : PlayIcon} />} onClick={() => setMoving(!moving)} />
-          <GlassButton asChild tint={0.12} className="!text-white"><Link href="/sign-in">Staff sign in</Link></GlassButton>
+          <Cta size="md" className="bg-[#2a4d45] text-white w-10 !px-0 motion-reduce:hidden" aria-label={moving ? "Pause the moving background" : "Play the moving background"} onClick={() => setMoving(!moving)}><HugeiconsIcon icon={moving ? PauseIcon : PlayIcon} className="size-4" /></Cta>
+          <Cta href="/sign-in" size="md" className="bg-[#2a4d45] text-white">Staff sign in</Cta>
         </div>
       </header>
 
@@ -65,12 +63,12 @@ export function Hero() {
             Clients send your accounting firm their bank statements and bills. True-up checks each one, tells them in plain words what is missing, and shows your team which files are ready.
           </p>
           <div className="soft-enter mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 [animation-delay:560ms]">
-            <GlassButton size="lg" material="tinted" className="bg-white text-pine" disabled={pending} onClick={() => check("short")}>Check a sample statement</GlassButton>
+            <Cta className="bg-white text-pine" disabled={pending} onClick={() => check("short")}>Check a sample statement</Cta>
             <a href="#how" className="font-semibold underline decoration-mint decoration-2 underline-offset-4">See how it works</a>
           </div>
         </div>
 
-        <GlassCard live={moving} tint={0.88} blur={5} className="soft-enter w-full rounded-[1.6rem] p-5 text-ink [--glass-tint:#ffffff] sm:w-[23rem] lg:shrink-0" role="group" aria-label="Sample bank statement">
+        <div className="soft-enter w-full rounded-[1.6rem] bg-mist shadow-[0_24px_60px_-24px_rgb(0_0_0/0.6)] p-5 text-ink sm:w-[23rem] lg:shrink-0" role="group" aria-label="Sample bank statement">
           <div className="flex items-baseline justify-between gap-3">
             <p className="font-display text-lg font-semibold">Bank statement</p>
             <p className="text-sm font-medium">November 2026</p>
@@ -95,11 +93,11 @@ export function Hero() {
             </div>
           </div>
           {step === "caught"
-            ? <GlassButton key="add" material="tinted" className="w-full bg-pine text-white" disabled={pending} onClick={() => check("whole")}>Add 23 to 30 Nov</GlassButton>
-            : <GlassButton key="check" material="tinted" className="w-full bg-pine text-white" disabled={pending} onClick={() => (step === "whole" ? setStep("idle") : check("short"))}>
+            ? <Cta key="add" size="md" className="w-full bg-pine text-white" disabled={pending} onClick={() => check("whole")}>Add 23 to 30 Nov</Cta>
+            : <Cta key="check" size="md" className="w-full bg-pine text-white" disabled={pending} onClick={() => (step === "whole" ? setStep("idle") : check("short"))}>
                 {pending ? "Checking" : step === "whole" ? "Start again" : "Check it"}
-              </GlassButton>}
-        </GlassCard>
+              </Cta>}
+        </div>
       </div>
     </section>
   );

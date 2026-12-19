@@ -1,11 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Anek_Latin, Mukta } from "next/font/google";
-import { GlassToaster } from "@/components/liquid-glass/glass-toast";
 import "./globals.css";
 
 // Both families are by Ek Type in Mumbai and have matching Devanagari, for when the notice is offered in Hindi.
 const anek = Anek_Latin({ subsets: ["latin"], axes: ["wdth"], variable: "--font-anek" });
-const mukta = Mukta({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-mukta" });
+const mukta = Mukta({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-mukta" });
 
 export const metadata: Metadata = {
   title: { default: "True-up: never start work on half a file", template: "%s | True-up" },
@@ -18,7 +17,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${anek.variable} ${mukta.variable}`}>
       <body>
         {children}
-        <GlassToaster />
       </body>
     </html>
   );
