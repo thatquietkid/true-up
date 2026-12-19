@@ -1,22 +1,24 @@
-import type { ChecksEngine } from "../contracts";
+import * as engine from "../../backend";
+import type { ChecksEngine, DocKind, UploadedFile } from "../contracts";
 
-// Placeholder until Shourya's engine lands. Replace `checks` with the real checkFile and reconcile.
-// It refuses to run unless fakes are switched on, so an unchecked file can never show as ready.
-function assertFakesAllowed() {
-  if (process.env.TRUEUP_FAKE_CHECKS !== "1" || process.env.NODE_ENV === "production") {
-    throw new Error("The checks engine is not connected. Set TRUEUP_FAKE_CHECKS=1 for local development.");
-  }
-}
+// Connects the checks engine in backend/ to the workflow. The engine takes CSV text and has its own document names.
+const ENGINE_KIND: Partial<Record<DocKind, engine.Upload["kind"]>> = {
+  bank_statement: "bank",
+  purchase_register: "register",
+  gstr2b: "gstr2b",
+  msme_list: "udyam",
+  // sales_register is left out on purpose: the register check needs a GSTIN on every row, and consumer sales have none.
+};
+
+/** Bytes that are not UTF-8 become U+FFFD, which the engine rejects with a message for the client. */
+const toCsv = (file: UploadedFile) => new TextDecoder().decode(file.bytes);
 
 export const checks: ChecksEngine = {
-  checkFile() {
-    assertFakesAllowed();
-    return [{ check: "fake", status: "pass", message: "Looks good." }];
+  checkFile(file, period) {
+    const kind = ENGINE_KIND[file.kind];
+    if (!kind) return [{ check: "received", status: "pass", message: "Received. Your accountant will look at this one." }];
+    return engine.checkFile({ kind, csv: toCsv(file) }, period);
   },
-  reconcile() {
-    assertFakesAllowed();
-    return [
-      { source: "gstr2b", severity: "high", amount: 18000, status: "open", note: "Invoice INV-104 is not in GSTR-2B (sample)" },
-    ];
-  },
+  reconcile: (register, gstr2b) => engine.reconcile(toCsv(register), toCsv(gstr2b)),
+  buildNudge: engine.buildNudge,
 };

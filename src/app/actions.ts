@@ -1,7 +1,7 @@
 "use server";
 
 import { server } from "../server";
-import type { DocumentRequest, IncomingFile, NewClient, NewEngagement } from "../server/engagement";
+import type { DocumentNote, IncomingFile, NewClient, NewEngagement } from "../server/engagement";
 import { AppError, type ErrorCode } from "../server/errors";
 import type { Move, Settle } from "../server/review";
 
@@ -42,8 +42,14 @@ export async function openEngagement(input: NewEngagement) {
 export async function uploadFromFirm(engagementId: string, key: string, actor: string, form: FormData) {
   return run(async () => server().engagements.uploadFromFirm(engagementId, key, await readFile(form), actor));
 }
-export async function requestDocument(input: DocumentRequest) {
+export async function requestDocument(input: DocumentNote) {
   return run(async () => server().engagements.requestDocument(input));
+}
+export async function confirmDocument(input: DocumentNote) {
+  return run(async () => server().engagements.confirmDocument(input));
+}
+export async function draftNudge(engagementId: string) {
+  return run(async () => server().engagements.draftNudge(engagementId));
 }
 export async function retryReconcile(engagementId: string) {
   return run(async () => server().engagements.retryReconcile(engagementId));

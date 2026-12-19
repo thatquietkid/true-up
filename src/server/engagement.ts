@@ -10,7 +10,7 @@ import { actor, id, parse, text } from "./validate";
 /** Vercel rejects request bodies over 4.5 MB. The storage bucket enforces the same 4 MB. */
 export const MAX_FILE_BYTES = 4 * 1024 * 1024;
 
-export type Deps = { db: Db; files: FileStore; checks: ChecksEngine; now?: () => Date };
+export type Deps = { db: Db; files: FileStore; checks: ChecksEngine; appUrl: () => string; now?: () => Date };
 export type IncomingFile = { name: string; mimeType: string; bytes: Uint8Array };
 
 const BAD_LINK = "This link is not valid. Please ask your accountant for a new one.";
@@ -39,22 +39,24 @@ const newEngagement = z
     ctx.addIssue({ code: "custom", path: ["period"], message });
   });
 
-const documentRequest = z.object({ engagementId: id, key: text(60), note: text(500), actor });
+/** Used both to ask for a document again and to confirm one. */
+const documentNote = z.object({ engagementId: id, key: text(60), note: text(500), actor });
 
 export type NewClient = z.input<typeof newClient>;
 export type NewEngagement = z.input<typeof newEngagement>;
-export type DocumentRequest = z.input<typeof documentRequest>;
+export type DocumentNote = z.input<typeof documentNote>;
 
 const SEVERITY = { high: "high", med: "medium", low: "low" } as const;
 const toRow = (x: Exception) => ({ source: x.source, severity: SEVERITY[x.severity], title: x.note, amount: x.amount });
 
-/** Any fail blocks the document. Warnings are shown but do not block. */
-export function summarise(results: CheckResult[]): { status: "ok" | "issue"; note: string | null } {
-  const shown = results.filter((r) => r.status !== "pass").map((r) => r.message);
-  return { status: results.some((r) => r.status === "fail") ? "issue" : "ok", note: shown.join("\n") || null };
+/** Any fail goes back to the client. A warning alone waits for staff to confirm it. */
+export function summarise(results: CheckResult[]): { status: "ok" | "review" | "issue"; note: string | null } {
+  const shown = results.filter((r) => r.status !== "pass");
+  const status = shown.some((r) => r.status === "fail") ? "issue" : shown.length ? "review" : "ok";
+  return { status, note: shown.map((r) => r.message).join("\n") || null };
 }
 
-export function engagementService({ db, files, checks, now = () => new Date() }: Deps) {
+export function engagementService({ db, files, checks, appUrl, now = () => new Date() }: Deps) {
   async function get(engagementId: string): Promise<Engagement> {
     const found = await db.call<Engagement | null>("tu_get_engagement", { p_id: parse(id, engagementId) });
     if (!found) throw new AppError("not_found", "File not found");
@@ -113,12 +115,16 @@ export function engagementService({ db, files, checks, now = () => new Date() }:
       p_meta: { mime_type: file.mimeType, results },
       p_actor: who,
     });
+    return tryReconcile(saved);
+  }
+
+  /** The document is already saved. If matching fails, the file stays in Waiting with recon_state "pending" until retryReconcile succeeds. */
+  async function tryReconcile(e: Engagement): Promise<Engagement> {
     try {
-      return await reconcileIfDue(saved);
+      return await reconcileIfDue(e);
     } catch (error) {
-      // The upload itself is saved. The file stays in Waiting with recon_state "pending" until retryReconcile succeeds.
       console.error("Reconciliation failed", { engagementId: e.id, error });
-      return saved;
+      return e;
     }
   }
 
@@ -175,9 +181,22 @@ export function engagementService({ db, files, checks, now = () => new Date() }:
     },
 
     /** Sends the file back to Waiting. The client sees the note next to the document. */
-    async requestDocument(input: DocumentRequest): Promise<Engagement> {
-      const v = parse(documentRequest, input);
+    async requestDocument(input: DocumentNote): Promise<Engagement> {
+      const v = parse(documentNote, input);
       return db.call("tu_request_document", { p_engagement_id: v.engagementId, p_key: v.key, p_note: v.note, p_actor: v.actor });
+    },
+
+    /** Accepts a document that came with a warning. The note says why it is fine. */
+    async confirmDocument(input: DocumentNote): Promise<Engagement> {
+      const v = parse(documentNote, input);
+      return tryReconcile(await db.call("tu_confirm_document", { p_engagement_id: v.engagementId, p_key: v.key, p_note: v.note, p_actor: v.actor }));
+    },
+
+    /** WhatsApp text listing what the client still has to send. Empty when nothing is left for them. Staff send it. */
+    async draftNudge(engagementId: string): Promise<string> {
+      const e = await get(engagementId);
+      const missing = e.items.filter((i) => i.who === "client" && (i.status === "issue" || (i.required && i.status === "missing")));
+      return checks.buildNudge(missing.map((i) => i.label), new URL(`/upload/${e.token}`, appUrl()).href);
     },
   };
 }

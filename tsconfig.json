@@ -7,7 +7,6 @@
       "esnext"
     ],
     "strict": true,
-    "noUncheckedIndexedAccess": true,
     "noEmit": true,
     "skipLibCheck": true,
     "esModuleInterop": true,

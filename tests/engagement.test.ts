@@ -67,8 +67,9 @@ describe("client upload", () => {
     expect(c.stored.size).toBe(before);
   });
 
-  it("lets warnings through but keeps the message", () => {
-    expect(summarise([{ check: "t", status: "warn", message: "Look" }])).toEqual({ status: "ok", note: "Look" });
+  it("holds a warning for staff to confirm, unless something failed outright", () => {
+    expect(summarise([{ check: "t", status: "warn", message: "Look" }])).toEqual({ status: "review", note: "Look" });
+    expect(summarise([{ check: "a", status: "warn", message: "Look" }, { check: "b", status: "fail", message: "Fix" }])).toEqual({ status: "issue", note: "Look\nFix" });
     expect(summarise([])).toEqual({ status: "ok", note: null });
   });
 });

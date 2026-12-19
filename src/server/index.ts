@@ -2,11 +2,11 @@ import "server-only";
 import { checks } from "../checks";
 import { engagementService } from "./engagement";
 import { reviewService } from "./review";
-import { connect } from "./supabase";
+import { connect, env } from "./supabase";
 
 function create() {
   const { db, files } = connect();
-  return { db, engagements: engagementService({ db, files, checks }), review: reviewService({ db }) };
+  return { db, engagements: engagementService({ db, files, checks, appUrl: () => env("APP_URL") }), review: reviewService({ db }) };
 }
 
 let instance: ReturnType<typeof create> | undefined;

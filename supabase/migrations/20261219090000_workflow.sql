@@ -26,6 +26,10 @@ alter table public.tu_engagements
   add column prepared_by text,
   add column recon_state text not null default 'none' check (recon_state in ('none','pending','done'));
 
+-- review: the document came with a warning, and staff must confirm it.
+alter table public.tu_items drop constraint tu_items_status_check;
+alter table public.tu_items add constraint tu_items_status_check check (status in ('missing','issue','review','ok'));
+
 create unique index tu_engagements_one_per_period on public.tu_engagements (client_id, template, period_start);
 
 -- Helpers ----------------------------------------------------------------
@@ -40,7 +44,7 @@ begin
 end $$;
 
 -- Waiting <-> Ready. A file is ready only when nothing is outstanding and no reconciliation is owed.
--- Outstanding: a required document that is not ok, or an optional one that needs fixing.
+-- Outstanding: a required document that is not ok, or an optional one that needs fixing or confirming.
 create function public.tu_refresh_status(p_id uuid) returns text
 language plpgsql set search_path = public as $$
 declare e tu_engagements; v_new text;
@@ -48,7 +52,7 @@ begin
   e := tu_lock_engagement(p_id);
   if e.status not in ('waiting','ready') then return e.status; end if;
   v_new := case when e.recon_state <> 'pending'
-                 and not exists (select 1 from tu_items where engagement_id = p_id and (status = 'issue' or (required and status <> 'ok')))
+                 and not exists (select 1 from tu_items where engagement_id = p_id and (status in ('issue','review') or (required and status <> 'ok')))
                 then 'ready' else 'waiting' end;
   if v_new <> e.status then
     update tu_engagements set status = v_new where id = p_id;
@@ -57,6 +61,15 @@ begin
   end if;
   return v_new;
 end $$;
+
+-- Call after a purchase register or GSTR-2B changes: a match is owed once both are ok.
+create function public.tu_reset_recon(p_engagement_id uuid) returns void
+language sql set search_path = public as $$
+  update tu_engagements set recon_state =
+    case when (select count(distinct kind) from tu_items where engagement_id = p_engagement_id
+               and kind in ('purchase_register','gstr2b') and status = 'ok') = 2 then 'pending' else 'none' end
+  where id = p_engagement_id;
+$$;
 
 -- Engagement -------------------------------------------------------------
 
@@ -112,7 +125,7 @@ language sql stable set search_path = public as $$
     select count(*) filter (where required) as total,
            count(*) filter (where required and status = 'ok') as ok,
            coalesce(jsonb_agg(jsonb_build_object('key', key, 'label', label, 'who', who, 'status', status, 'note', note) order by sort)
-                    filter (where status = 'issue' or (required and status <> 'ok')), '[]') as outstanding
+                    filter (where status in ('issue','review') or (required and status <> 'ok')), '[]') as outstanding
     from tu_items where engagement_id = e.id) i
   cross join lateral (
     select count(*) as n, coalesce(sum(amount), 0) as amount
@@ -157,21 +170,16 @@ begin
   if not found or (p_by = 'client' and v_item.who <> 'client') then
     raise exception 'This document is not on the checklist' using errcode = 'TU404';
   end if;
-  if p_status not in ('ok','issue') then raise exception 'Invalid item status' using errcode = 'TU422'; end if;
+  if p_status not in ('ok','review','issue') then raise exception 'Invalid item status' using errcode = 'TU422'; end if;
 
   update tu_items set status = p_status, note = p_note, file_name = p_file_name, file_path = p_file_path,
     file_size = p_file_size, file_hash = p_file_hash, meta = p_meta, uploaded_at = now()
   where id = v_item.id;
 
-  if v_item.kind in ('purchase_register','gstr2b') then
-    update tu_engagements set recon_state =
-      case when (select count(distinct kind) from tu_items where engagement_id = p_engagement_id
-                 and kind in ('purchase_register','gstr2b') and status = 'ok') = 2 then 'pending' else 'none' end
-    where id = p_engagement_id;
-  end if;
+  if v_item.kind in ('purchase_register','gstr2b') then perform tu_reset_recon(p_engagement_id); end if;
 
   insert into tu_events (engagement_id, actor, kind, message) values (p_engagement_id, p_actor, 'upload',
-    v_item.label || ': ' || p_file_name || case p_status when 'ok' then ' passed its checks' else ' needs fixing. ' || coalesce(p_note, '') end);
+    v_item.label || ': ' || p_file_name || case p_status when 'ok' then ' passed its checks' when 'review' then ' needs a look. ' || coalesce(p_note, '') else ' needs fixing. ' || coalesce(p_note, '') end);
   perform tu_refresh_status(p_engagement_id);
   return tu_get_engagement(p_engagement_id);
 end $$;
@@ -225,6 +233,25 @@ begin
   where id = e.id;
   insert into tu_events (engagement_id, actor, kind, message)
   values (e.id, p_actor, 'requested', 'Asked again for ' || v_item.label || ': ' || p_note);
+  return tu_get_engagement(e.id);
+end $$;
+
+-- Staff accept a document that came with a warning. A failed or missing one cannot be waved through.
+create function public.tu_confirm_document(p_engagement_id uuid, p_key text, p_note text, p_actor text) returns jsonb
+language plpgsql set search_path = public as $$
+declare e tu_engagements; v_item tu_items;
+begin
+  e := tu_lock_engagement(p_engagement_id);
+  select * into v_item from tu_items where engagement_id = e.id and key = p_key;
+  if not found then raise exception 'This document is not on the checklist' using errcode = 'TU404'; end if;
+  if v_item.status <> 'review' then
+    raise exception 'Only a document with a warning can be confirmed' using errcode = 'TU409';
+  end if;
+  update tu_items set status = 'ok' where id = v_item.id;
+  if v_item.kind in ('purchase_register','gstr2b') then perform tu_reset_recon(e.id); end if;
+  insert into tu_events (engagement_id, actor, kind, message)
+  values (e.id, p_actor, 'confirmed', 'Confirmed ' || v_item.label || ': ' || p_note);
+  perform tu_refresh_status(e.id);
   return tu_get_engagement(e.id);
 end $$;
 
@@ -296,7 +323,7 @@ declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace
     and p.proname in ('tu_lock_engagement','tu_refresh_status','tu_create_client','tu_list_clients','tu_get_engagement','tu_client_view',
-      'tu_today_board','tu_open_engagement','tu_record_upload','tu_save_exceptions','tu_request_document','tu_move','tu_settle_exception')
+      'tu_today_board','tu_open_engagement','tu_record_upload','tu_save_exceptions','tu_request_document','tu_confirm_document','tu_reset_recon','tu_move','tu_settle_exception')
   loop
     execute format('revoke execute on function %s from public, authenticated', f);
     execute format('grant execute on function %s to anon', f);

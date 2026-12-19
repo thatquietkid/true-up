@@ -1,9 +1,11 @@
+import { readFileSync } from "node:fs";
 import type { PGlite } from "@electric-sql/pglite";
 import type { ChecksEngine, CheckResult, Exception } from "../src/contracts";
 import { engagementService } from "../src/server/engagement";
 import { fromDbError } from "../src/server/errors";
 import type { Db, FileStore } from "../src/server/ports";
 import { reviewService } from "../src/server/review";
+import { buildNudge } from "../backend";
 import { rpc, startDb } from "./local-stack";
 
 export const KEY = "test-key";
@@ -29,7 +31,7 @@ export async function setup() {
     async save(path, bytes) { stored.set(path, bytes); },
     async read(path) { return stored.get(path)!; },
   };
-  // A file containing "bad" fails its check. `differences` is what reconcile finds next.
+  // A file containing "bad" fails its check and one containing "odd" gets a warning. `differences` is what reconcile finds next.
   const state = { differences: [] as Exception[], reconcileError: null as Error | null, seen: [] as unknown[] };
   const checks: ChecksEngine = {
     checkFile(file, period): CheckResult[] {
@@ -37,20 +39,28 @@ export async function setup() {
       if (new TextDecoder().decode(file.bytes).includes("bad")) {
         return [{ check: "bank_coverage", status: "fail", message: "Please add 23 to 30 Nov.", details: { internal: 1 } }];
       }
+      if (new TextDecoder().decode(file.bytes).includes("odd")) return [{ check: "totals", status: "warn", message: "Totals look high." }];
       return [{ check: "ok", status: "pass", message: "Looks good." }];
     },
     reconcile() {
       if (state.reconcileError) throw state.reconcileError;
       return state.differences;
     },
+    buildNudge,
   };
   // 20:00 UTC on the 18th is already the 19th in India.
-  const engagements = engagementService({ db, files, checks, now: () => new Date("2026-12-18T20:00:00Z") });
+  const engagements = engagementService({ db, files, checks, appUrl: () => "https://true-up.test", now: () => new Date("2026-12-18T20:00:00Z") });
   return { pg, db, stored, state, engagements, review: reviewService({ db }) };
 }
 
 export type Ctx = Awaited<ReturnType<typeof setup>>;
 export const csv = (body: string, name = "file.csv") => ({ name, mimeType: "text/csv", bytes: new TextEncoder().encode(body) });
+/** One of Shourya's sample files, as an upload. */
+export const sample = (path: string) => ({
+  name: path.split("/").pop()!,
+  mimeType: "text/csv",
+  bytes: new Uint8Array(readFileSync(new URL(`../backend/samples/${path}`, import.meta.url))),
+});
 export const diff = (note: string, amount = 1000): Exception => ({ source: "gstr2b", severity: "med", amount, status: "open", note });
 
 let n = 0;

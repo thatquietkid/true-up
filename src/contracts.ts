@@ -25,4 +25,6 @@ export type Period = { start: string; end: string };
 export type ChecksEngine = {
   checkFile(file: UploadedFile, period: Period): CheckResult[] | Promise<CheckResult[]>;
   reconcile(register: UploadedFile, gstr2b: UploadedFile): Exception[] | Promise<Exception[]>;
+  /** The WhatsApp text staff send themselves. Empty when nothing is missing. */
+  buildNudge(missing: string[], uploadLink: string): string;
 };

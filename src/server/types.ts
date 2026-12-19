@@ -1,7 +1,8 @@
 import type { CheckResult, DocKind } from "../contracts";
 
 export type EngagementStatus = "waiting" | "ready" | "in_prep" | "in_review" | "approved";
-export type ItemStatus = "missing" | "issue" | "ok";
+/** issue: the client must fix it. review: it came with a warning and staff must confirm it. */
+export type ItemStatus = "missing" | "issue" | "review" | "ok";
 
 export type Client = {
   id: string; name: string; gstin: string | null; contact_name: string | null; whatsapp: string | null; created_at: string;
