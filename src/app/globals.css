@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+/*
+ * True-up's palette comes from chopda pujan, when Indian businesses open new account books
+ * and mark them with turmeric and vermilion.
+ *
+ *   haldi   turmeric    the brand. Grounds and headers.
+ *   kumkum  vermilion   something is missing or wrong. Never used as decoration.
+ *   neem    leaf green  complete.
+ *   kajal   lampblack   words, and the main button.
+ *   chuna   limewash    the working surface.
+ *   patra   dry leaf    quiet lines and fills on the working surface.
+ */
+@theme static {
+  --color-haldi: #f2b705;
+  --color-haldi-deep: #d99a00;
+  --color-haldi-pale: #fbe7a6;
+  --color-kumkum: #b3202a;
+  --color-kumkum-pale: #f8dfdc;
+  --color-neem: #1f6b45;
+  --color-neem-pale: #d6eadb;
+  --color-kajal: #1c2018;
+  --color-kajal-soft: #555b4c;
+  --color-chuna: #f6f8f2;
+  --color-patra: #dfe4d5;
+
+  --font-display: var(--font-anek), "Anek Latin", sans-serif;
+  --font-sans: var(--font-mukta), "Mukta", sans-serif;
+  --font-art: var(--font-art-mono), ui-monospace, monospace;
+
+  --text-hero: clamp(2.6rem, 1rem + 5vw, 5.6rem);
+  --text-hero--line-height: 0.92;
+  --text-title: clamp(1.9rem, 1.3rem + 2.2vw, 3.25rem);
+  --text-title--line-height: 1.02;
+  --text-heading: 1.5rem;
+  --text-heading--line-height: 1.15;
+}
+
+@layer base {
+  html { background: var(--color-chuna); color: var(--color-kajal); font-family: var(--font-sans); font-variant-numeric: tabular-nums; scroll-behavior: smooth; }
+  body { min-height: 100dvh; font-size: 1.0625rem; line-height: 1.5; }
+  h1, h2, h3 { font-family: var(--font-display); font-stretch: 112%; font-weight: 680; letter-spacing: -0.022em; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  :focus-visible { outline: 3px solid var(--color-kajal); outline-offset: 3px; }
+  ::selection { background: var(--color-kajal); color: var(--color-haldi); }
+}
+
+@utility field {
+  width: 100%;
+  min-height: 3rem;
+  border-radius: 0.75rem;
+  border: 1.5px solid color-mix(in srgb, var(--color-kajal) 55%, transparent);
+  background: white;
+  padding: 0.5rem 0.875rem;
+  color: var(--color-kajal);
+}
+
+/* The pangolin. One character is 0.6em wide, so 180 of them are 108em. */
+.art { font-family: var(--font-art); font-weight: 700; line-height: 1; font-variant-ligatures: none; white-space: pre; user-select: none; pointer-events: none; }
+.art pre { margin: 0; font: inherit; }
+
+/* One entrance for the whole page: the animal walks in from its tail, then the words rise. */
+@media (prefers-reduced-motion: no-preference) {
+  .art-enter { animation: art-enter 1100ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .line-enter { animation: line-enter 760ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .soft-enter { animation: soft-enter 620ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .gap-call { animation: gap-call 1.5s ease-in-out 1.2s 2 both; }
+}
+@keyframes art-enter { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+@keyframes line-enter { from { transform: translateY(105%); } to { transform: none; } }
+@keyframes soft-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes gap-call { 50% { opacity: 0.15; } }

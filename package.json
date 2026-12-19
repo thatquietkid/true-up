@@ -16,19 +16,26 @@
     "seed": "tsx --env-file=.env.local scripts/seed.ts"
   },
   "dependencies": {
+    "@hugeicons/core-free-icons": "4.5.0",
+    "@hugeicons/react": "1.1.11",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.1",
+    "@tailwindcss/postcss": "4.3.5",
+    "@ui-sdk/core": "^0.1.0-beta.13",
+    "@ui-sdk/react": "^0.1.0-beta.13",
     "csv-parse": "7.0.3",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",
+    "tailwindcss": "4.3.5",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "tsx": "4.23.16",
     "typescript": "7.1.2",
     "vitest": "5.1.2"

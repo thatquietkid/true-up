@@ -4,6 +4,7 @@ import { server } from "../server";
 import type { Agreement, DocumentNote, IncomingFile, NewClient, NewEngagement } from "../server/engagement";
 import { AppError, type ErrorCode } from "../server/errors";
 import type { Move, Settle } from "../server/review";
+import { checkSampleStatement } from "../server/sample";
 import { assertMayMove, type Staff } from "../server/staff";
 import { session, staffServer } from "./session";
 
@@ -33,6 +34,10 @@ async function readFile(form: FormData): Promise<IncomingFile> {
 }
 
 // Anyone.
+/** The landing page's built-in statement. Takes no file and stores nothing. */
+export async function checkSample(which: "short" | "whole") {
+  return run(() => checkSampleStatement(which));
+}
 export async function signIn({ email, password }: { email: string; password: string }): Promise<Result<Staff>> {
   return run(async () => (await session()).signIn(String(email).trim(), String(password)));
 }

@@ -45,6 +45,31 @@ Work test-first: write the test, see it fail, then write the code. `npm test` ru
 
 For a hosted database, apply `supabase/migrations`, then set the server key once: `insert into public.tu_secret (secret) values ('<long random value>');`
 
+## Screens and brand
+
+| Address | Who | What |
+|---|---|---|
+| `/` | Anyone | Landing page. Its sample statement is checked by the real engine. |
+| `/sign-in`, `/today`, `/files/[id]` | Staff | Sign in, the Today board, and one client's file with its review. |
+| `/upload/[token]` | Clients | Privacy notice, then the list of documents to send. Built for phones. |
+
+**The idea:** a pangolin's armour only works with every scale in place, and so does a client file. Each document is a scale: dark when it is in, yellow when staff need to look, red when it needs fixing, a red dashed outline when it is missing. `src/brand/pangolin.ts` draws the animal as text.
+
+**Colours** are in `src/app/globals.css` and come from chopda pujan, when Indian businesses mark new account books with turmeric and vermilion. Use the names, not hex values.
+
+| Name | Colour | For |
+|---|---|---|
+| `haldi` | Turmeric `#F2B705` | The brand: headers and grounds |
+| `kumkum` | Vermilion `#B3202A` | Missing or wrong. Never decoration |
+| `neem` | Leaf green `#1F6B45` | Complete |
+| `kajal` | Lampblack `#1C2018` | Words and main buttons |
+| `chuna` | Limewash `#F6F8F2` | Working surface |
+| `patra` | Dry leaf `#DFE4D5` | Quiet lines and second buttons |
+
+**Type:** Anek Latin, wide and bold, for headings. Mukta for everything else. Both are by Ek Type and have Devanagari partners for Hindi.
+
+**Glass:** buttons, tabs, dialogs and small cards come from [Liquid Glass UI](https://liquidglass.onemorethink.dev). Do not edit `src/components/liquid-glass`. When one glass button replaces another in the same place, give the group a `key`, or the glass keeps its old colour.
+
 ## Privacy consent
 
 A client must accept a privacy notice before their first upload. The wording is in `src/server/privacy.ts`, written to cover the DPDP Rules 2025. **Have a lawyer read it before using real client data.**
