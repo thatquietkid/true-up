@@ -26,3 +26,22 @@ Next.js (App Router, server actions) on Vercel. Supabase Postgres and Storage in
 - Open a pull request into `main`. The other person reviews it quickly, within minutes, not hours.
 - Do not change the shapes in `docs/CONTRACTS.md` without telling the other person first.
 - Last 30 to 45 minutes: join the pieces and test the full flow from upload to approval.
+
+## Workflow backend
+
+| Where | What |
+|---|---|
+| `supabase/migrations` | Tables, row level security, and one `tu_` function per action. Status rules live here. |
+| `src/server` | Engagement and review services. Pages read through `server()`. |
+| `src/app/actions.ts` | Server actions for the screens. Each returns `{ ok, data }` or `{ ok: false, code, message }`. |
+| `src/checks/index.ts` | Where the checks engine plugs in. |
+
+A file moves Waiting on client, Ready to start, In prep, In review, Approved. It becomes ready by itself when every required document passes and the GSTR-2B match has run. Uploads close when prep starts. Open exceptions block review, and the person who sent a file for review cannot approve it.
+
+Run it on your computer, no Supabase or Docker needed: `npm install`, then `npm run local` starts a throwaway database and prints the settings for `.env.local`. In a second terminal, `npm run dev`. `GET /api/health` confirms the app can reach the database and that its key is accepted.
+
+Work test-first: write the test, see it fail, then write the code. `npm test` runs the real migrations on an in-process Postgres.
+
+For a hosted database, apply `supabase/migrations`, then set the server key once: `insert into public.tu_secret (secret) values ('<long random value>');`
+
+**Not safe for real client data yet:** there are no staff logins, so staff names are taken on trust.

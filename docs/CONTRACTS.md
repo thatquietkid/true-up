@@ -34,3 +34,22 @@ reconcile(register, gstr2b): Exception[]
 - Invoice in the purchase register but not in GSTR-2B: tax credit at risk.
 - Invoice in GSTR-2B but not in the books.
 - Same invoice in both with different values.
+
+## Proposed inputs (Nitin, needs Shourya's OK)
+
+The return shapes above are unchanged. The inputs were not spelled out, so the workflow side calls the functions like this. Types are in `src/contracts.ts`.
+
+```ts
+type UploadedFile = {
+  kind: "bank_statement" | "purchase_register" | "sales_register" | "gstr2b" | "msme_list" | "other";
+  name: string;
+  mimeType: string;
+  bytes: Uint8Array;
+};
+type Period = { start: string; end: string };   // inclusive, "2026-11-01" to "2026-11-30"
+```
+
+- Connect the real engine in `src/checks/index.ts`. Until then it throws unless `TRUEUP_FAKE_CHECKS=1`.
+- Any `fail` blocks the document. `warn` is shown to the client but does not block. An empty list counts as passed, so return a `fail` for a file you cannot read.
+- `Exception.note` becomes the title staff see. Keep it the same each time for the same invoice: that is how an earlier decision is kept when files are matched again.
+- Both functions may return a promise.
