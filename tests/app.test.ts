@@ -1,12 +1,21 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { sample } from "./helpers";
-import { startLocalSupabase } from "./local-stack";
+import { LOCAL_STAFF, startLocalSupabase } from "./local-stack";
+
+const jar = vi.hoisted(() => new Map<string, string>());
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    getAll: () => [...jar].map(([name, value]) => ({ name, value })),
+    set: (name: string, value: string, options: { maxAge?: number } = {}) => void (options.maxAge === 0 ? jar.delete(name) : jar.set(name, value)),
+  }),
+}));
 
 // The server actions and health route exactly as Next.js loads them, talking through supabase-js.
 let local: Awaited<ReturnType<typeof startLocalSupabase>>;
 beforeAll(async () => { local = await startLocalSupabase("right-key"); });
 afterAll(() => local.stop());
 beforeEach(() => {
+  jar.clear();
   vi.resetModules();
   vi.stubEnv("SUPABASE_URL", local.url);
   vi.stubEnv("SUPABASE_ANON_KEY", "anon");
@@ -31,33 +40,39 @@ describe("health", () => {
 });
 
 describe("server actions", () => {
+  const [riya, amit] = LOCAL_STAFF;
+  const signInAs = async (a: Awaited<ReturnType<typeof load>>, who: typeof riya) => must(await a.signIn({ email: who.email, password: who.password }));
   async function open(a: Awaited<ReturnType<typeof load>>, name: string) {
+    await signInAs(a, amit);
     const client = must(await a.createClient({ name }));
-    return must(await a.openEngagement({ clientId: client.id, template: "gst_monthly", period: "2026-11", assignee: "Riya", reviewer: "Amit", actor: "Amit" }));
+    return must(await a.openEngagement({ clientId: client.id, template: "gst_monthly", period: "2026-11", assignee: "Riya", reviewer: "Amit" }));
   }
 
   it("take a file from opening to approval", async () => {
     const a = await load();
     const e = await open(a, "Sharma Traders");
+    must(await a.signOut()); // The client has only the link.
     must(await a.uploadFromClient(e.token, "sales_register", form("clean/register.csv")));
     must(await a.uploadFromClient(e.token, "purchase_register", form("clean/register.csv")));
     const view = must(await a.uploadFromClient(e.token, "bank_statement", form("issues/partial.csv")));
     expect(view.items.find((i) => i.key === "bank_statement")).toMatchObject({ status: "review", note: expect.stringContaining("23 to 30 Nov 2026") });
+    await signInAs(a, riya);
     expect(must(await a.draftNudge(e.id))).toBe("");
-    must(await a.confirmDocument({ engagementId: e.id, key: "bank_statement", note: "No entries after the 22nd", actor: "Riya" }));
-    const ready = must(await a.uploadFromFirm(e.id, "gstr2b", "Riya", form("issues/gstr2b.csv")));
+    must(await a.confirmDocument({ engagementId: e.id, key: "bank_statement", note: "No entries after the 22nd" }));
+    const ready = must(await a.uploadFromFirm(e.id, "gstr2b", form("issues/gstr2b.csv")));
     expect(ready.status).toBe("ready");
     expect(ready.exceptions.map((x) => [x.severity, x.amount])).toEqual([["high", 300.25], ["medium", 300.25], ["medium", 100]]);
-    must(await a.moveEngagement({ engagementId: e.id, action: "start", actor: "Riya" }));
-    for (const x of ready.exceptions) must(await a.settleException({ exceptionId: x.id, decision: "accepted", note: "Claim next month", actor: "Riya" }));
-    must(await a.moveEngagement({ engagementId: e.id, action: "submit", actor: "Riya" }));
-    expect(must(await a.moveEngagement({ engagementId: e.id, action: "approve", actor: "Amit" })).status).toBe("approved");
+    must(await a.moveEngagement({ engagementId: e.id, action: "start" }));
+    for (const x of ready.exceptions) must(await a.settleException({ exceptionId: x.id, decision: "accepted", note: "Claim next month" }));
+    must(await a.moveEngagement({ engagementId: e.id, action: "submit" }));
+    await signInAs(a, amit);
+    expect(must(await a.moveEngagement({ engagementId: e.id, action: "approve" })).status).toBe("approved");
   });
 
   it("return a readable refusal", async () => {
     const a = await load();
     const e = await open(a, "Verma Foods");
-    expect(await a.moveEngagement({ engagementId: e.id, action: "approve", actor: "Amit" })).toMatchObject({ ok: false, code: "conflict" });
+    expect(await a.moveEngagement({ engagementId: e.id, action: "approve" })).toMatchObject({ ok: false, code: "conflict" });
     expect(await a.uploadFromClient(e.token, "bank_statement", new FormData())).toEqual({ ok: false, code: "invalid", message: "Choose a file first" });
   });
 });

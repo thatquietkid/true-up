@@ -1,4 +1,4 @@
-export type ErrorCode = "not_found" | "conflict" | "invalid" | "unavailable";
+export type ErrorCode = "not_found" | "conflict" | "invalid" | "unavailable" | "signed_out" | "forbidden";
 
 /** The message is safe to show to a user. Anything else that is thrown is not. */
 export class AppError extends Error {
