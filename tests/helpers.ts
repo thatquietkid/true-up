@@ -49,8 +49,11 @@ export async function setup() {
     buildNudge,
   };
   // 20:00 UTC on the 18th is already the 19th in India.
-  const engagements = engagementService({ db, files, checks, appUrl: () => "https://true-up.test", now: () => new Date("2026-12-18T20:00:00Z") });
-  return { pg, db, stored, state, engagements, review: reviewService({ db }) };
+  const deps = {
+    db, files, checks, appUrl: () => "https://true-up.test", firm: () => ({ name: "Test & Co", contact: "help@test.example" }),
+    now: () => new Date("2026-12-18T20:00:00Z"),
+  };
+  return { pg, db, stored, state, deps, engagements: engagementService(deps), review: reviewService({ db }) };
 }
 
 export type Ctx = Awaited<ReturnType<typeof setup>>;
@@ -64,9 +67,17 @@ export const sample = (path: string) => ({
 export const diff = (note: string, amount = 1000): Exception => ({ source: "gstr2b", severity: "med", amount, status: "open", note });
 
 let n = 0;
-export async function openFile(c: Ctx, over = {}) {
+export async function agree(c: Pick<Ctx, "engagements">, token: string) {
+  const { notice } = await c.engagements.clientView(token);
+  return c.engagements.giveConsent(token, { person: "Test Person", noticeVersion: notice.version });
+}
+
+/** Opens a file for a new client who has already agreed to the privacy notice, unless told otherwise. */
+export async function openFile(c: Ctx, over = {}, { consent = true } = {}) {
   const client = await c.engagements.createClient({ name: `Client ${++n}` });
-  return c.engagements.open({ clientId: client.id, template: "gst_monthly", period: "2026-11", assignee: "Riya", reviewer: "Amit", actor: "Amit", ...over });
+  const e = await c.engagements.open({ clientId: client.id, template: "gst_monthly", period: "2026-11", assignee: "Riya", reviewer: "Amit", actor: "Amit", ...over });
+  if (consent) await agree(c, e.token);
+  return e;
 }
 
 export async function readyFile(c: Ctx, differences: Exception[] = []) {

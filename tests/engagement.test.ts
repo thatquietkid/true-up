@@ -51,7 +51,7 @@ describe("client upload", () => {
     const view = await c.engagements.clientView(e.token);
     expect(view.items.map((i) => i.key)).not.toContain("gstr2b");
     const json = JSON.stringify(view);
-    for (const s of ["hidden difference", "Riya", "Amit", e.id, "file_path", "details"]) expect(json).not.toContain(s);
+    for (const s of ["hidden difference", "Riya", "Amit", e.id, "file_path", '"details":']) expect(json).not.toContain(s);
   });
 
   it("rejects bad links, firm documents, empty and oversized files", async () => {
