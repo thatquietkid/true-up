@@ -41,11 +41,17 @@ This is a consistency check, not proof of all pages, identity, registration or f
 
 ## CI and standalone Vercel API
 
-GitHub Actions runs npm ci and npm run verify (strict typecheck and all tests)
-on pushes and pull requests, without deployment credentials. Vercel independently
-runs the same checks before publishing. Deploy manually from backend with
-`vercel deploy --prod` after linking the true-up-checks project. If connecting
-GitHub later, set the Vercel root directory to backend and framework to Other.
+GitHub Actions runs npm ci and npm run verify on pushes and pull requests.
+When the root application is present, its typecheck and tests must also pass.
+Only successful branch pushes enter the deployment job. It exchanges GitHub
+OIDC for short-lived Vercel access scoped to true-up-checks and deploys backend/.
+Main updates production. Other branches create protected previews. New pushes
+supersede older runs on the same branch. Keep the native Git integration off
+to avoid duplicate deployments. Vercel repeats backend verification at build time.
+
+The Actions job summary lists the deployment URL. Check the deployment metadata
+verifiedCommit against the pushed SHA. Preview health returns configured=false
+unless a separate preview key is set. Never reuse the production secret in a preview.
 
 GET / or /api/trueup reports health. POST /api/trueup accepts application/json
 up to 4,000,000 bytes with Authorization: Bearer <TRUEUP_API_KEY>. Set a random
