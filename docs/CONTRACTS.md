@@ -35,21 +35,19 @@ reconcile(register, gstr2b): Exception[]
 - Invoice in GSTR-2B but not in the books.
 - Same invoice in both with different values.
 
-## Proposed inputs (Nitin, needs Shourya's OK)
+## How the two sides are connected
 
-The return shapes above are unchanged. The inputs were not spelled out, so the workflow side calls the functions like this. Types are in `src/contracts.ts`.
+`src/checks/index.ts` sits between the workflow and the engine in `backend/`. It turns uploaded files into CSV text and maps document names, so neither side has to change.
 
-```ts
-type UploadedFile = {
-  kind: "bank_statement" | "purchase_register" | "sales_register" | "gstr2b" | "msme_list" | "other";
-  name: string;
-  mimeType: string;
-  bytes: Uint8Array;
-};
-type Period = { start: string; end: string };   // inclusive, "2026-11-01" to "2026-11-30"
-```
+| Checklist document | Engine check |
+|---|---|
+| `bank_statement` | `bank` |
+| `purchase_register` | `register` |
+| `gstr2b` | `gstr2b` |
+| `msme_list` | `udyam` |
+| `sales_register`, `other` | None. Accepted as received, because the register check needs a GSTIN on every row and consumer sales have none. |
 
-- Connect the real engine in `src/checks/index.ts`. Until then it throws unless `TRUEUP_FAKE_CHECKS=1`.
-- Any `fail` blocks the document. `warn` is shown to the client but does not block. An empty list counts as passed, so return a `fail` for a file you cannot read.
-- `Exception.note` becomes the title staff see. Keep it the same each time for the same invoice: that is how an earlier decision is kept when files are matched again.
-- Both functions may return a promise.
+- `fail`: goes back to the client. `warn`: the file stays in Waiting until staff confirm the document with a note. `pass`: accepted.
+- `Exception.note` is the title staff see. Keep it the same each time for the same invoice: that is how an earlier decision is kept when files are matched again.
+- The client upload page must live at `/upload/[token]`, because reminders link there.
+- The engine accepts CSV files up to 2 MB. Documents it does not check can be up to 4 MB.

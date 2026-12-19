@@ -34,13 +34,14 @@ Next.js (App Router, server actions) on Vercel. Supabase Postgres and Storage in
 | `supabase/migrations` | Tables, row level security, and one `tu_` function per action. Status rules live here. |
 | `src/server` | Engagement and review services. Pages read through `server()`. |
 | `src/app/actions.ts` | Server actions for the screens. Each returns `{ ok, data }` or `{ ok: false, code, message }`. |
-| `src/checks/index.ts` | Where the checks engine plugs in. |
+| `src/checks/index.ts` | Connects the checks engine in `backend/`. See [docs/CONTRACTS.md](docs/CONTRACTS.md). |
+| `src/server/demo.ts` | The demo firm: 7 made-up clients across every status. |
 
-A file moves Waiting on client, Ready to start, In prep, In review, Approved. It becomes ready by itself when every required document passes and the GSTR-2B match has run. Uploads close when prep starts. Open exceptions block review, and the person who sent a file for review cannot approve it.
+A file moves Waiting on client, Ready to start, In prep, In review, Approved. It becomes ready by itself when every required document passes and the GSTR-2B match has run. A document with a warning waits for staff to confirm it. Uploads close when prep starts. Open exceptions block review, and the person who sent a file for review cannot approve it.
 
-Run it on your computer, no Supabase or Docker needed: `npm install`, then `npm run local` starts a throwaway database and prints the settings for `.env.local`. In a second terminal, `npm run dev`. `GET /api/health` confirms the app can reach the database and that its key is accepted.
+Run it on your computer, no Supabase or Docker needed: `npm install`, then `npm run local` starts a throwaway database and prints the settings for `.env.local`. In a second terminal, `npm run seed` adds the demo firm and `npm run dev` starts the app. `GET /api/health` confirms the app can reach the database and that its key is accepted.
 
-Work test-first: write the test, see it fail, then write the code. `npm test` runs the real migrations on an in-process Postgres.
+Work test-first: write the test, see it fail, then write the code. `npm test` runs the real migrations on an in-process Postgres. `npm run test:checks` runs the checks engine's own tests.
 
 For a hosted database, apply `supabase/migrations`, then set the server key once: `insert into public.tu_secret (secret) values ('<long random value>');`
 
